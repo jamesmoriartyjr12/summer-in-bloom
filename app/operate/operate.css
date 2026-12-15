@@ -155,10 +155,11 @@
 
 .ritrova-intro__name {
   margin: 0;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
+  font-family: var(--font-manifold), sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   text-transform: uppercase;
   animation: ritrova-name-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both;
 }

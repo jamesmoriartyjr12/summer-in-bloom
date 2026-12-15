@@ -44,7 +44,7 @@ Reviews use `design/MOTION.md`. That file is the Motion install from Double Dutc
 
 ### 2026-12-15 — Ritrova opens on the Bloom mark
 
-The Ritrova presentation at `/operate/d/ritrova` opens on a charcoal field, `#121212`, from the Bloom Ventures system. The four-petal mark is cream, `#F1E8D1`, and the petals travel in and settle before “Bloom Ventures” in JetBrains Mono. That scene is about 2.3 seconds, on the media ease `0.22, 1, 0.36, 1`. It is a one-off, longer than a chrome snap, because it is the only thing on screen before the first slide. Reduced motion shows the mark in place and fades the field. After it leaves, the mark stays at 72px in the top right: Orange on Paper, Paper on Ink and Orange. The slides themselves stay Paper, Ink, and Orange.
+The Ritrova presentation at `/operate/d/ritrova` opens on a charcoal field, `#121212`, from the Bloom Ventures system. The four-petal mark is cream, `#F1E8D1`, and the petals travel in and settle before “Bloom Ventures” in Manifold Extended Heavy. That scene is about 2.3 seconds, on the media ease `0.22, 1, 0.36, 1`. It is a one-off, longer than a chrome snap, because it is the only thing on screen before the first slide. Reduced motion shows the mark in place and fades the field. After it leaves, the mark stays at 72px in the top right: Orange on Paper, Paper on Ink and Orange. The slides themselves stay Paper, Ink, and Orange.
 
 ### 2026-10-29 — Operate, the staff deals tool and the client letter
 
