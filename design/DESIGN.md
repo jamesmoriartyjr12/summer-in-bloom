@@ -44,7 +44,7 @@ Reviews use `design/MOTION.md`. That file is the Motion install from Double Dutc
 
 ### 2026-12-15 — Ritrova opens on the Bloom mark
 
-The Ritrova presentation at `/operate/d/ritrova` opens on the Midwestern glyph film, played at 3.8× and cut when the flowers have taken the mark, about 1.7 seconds. The film sits a little larger than the frame, then fades. The corner holds the regular Bloom mark at 60px: Ink on Paper, Paper on Ink and Orange. Reduced motion skips the film. The slides themselves stay Paper, Ink, and Orange.
+The Ritrova presentation at `/operate/d/ritrova` opens on the Midwestern glyph film, played at 3.8× and cut when the flowers have taken the mark, about 1.7 seconds. The film sits a little larger than the frame. It then leaves upward and the story comes up from below on the header travel: 650ms, ease `0.22, 1, 0.36, 1`, transform only. The corner holds the regular Bloom mark at 60px: Ink on Paper, Paper on Ink and Orange. The first page is Orange. Reduced motion skips the film and the travel. The slides themselves stay Paper, Ink, and Orange.
 
 ### 2026-10-29 — Operate, the staff deals tool and the client letter
 

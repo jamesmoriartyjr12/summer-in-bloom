@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { headerTravel } from "@/lib/motion";
 
 type Tone = "paper" | "ink" | "orange";
 
 const SLIDES: { id: string; tone: Tone }[] = [
-  { id: "line", tone: "paper" },
+  { id: "line", tone: "orange" },
   { id: "position", tone: "paper" },
   { id: "midas", tone: "ink" },
   { id: "audiences", tone: "paper" },
@@ -39,11 +40,8 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     const film = filmRef.current;
     const video = videoRef.current;
     video?.pause();
-    if (film) {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        film.style.transition = "none";
-      }
-      film.classList.add("ritrova-film--done");
+    if (film && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      film.style.transition = "none";
     }
     setIntro(false);
   }, []);
@@ -115,7 +113,11 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
 
   return (
     <section
-      className={`ritrova ritrova--${slide.tone}`}
+      className={`ritrova ritrova--${slide.tone}${intro ? "" : " ritrova--open"}`}
+      style={{
+        "--ritrova-travel": `${headerTravel.duration}s`,
+        "--ritrova-ease": `cubic-bezier(${headerTravel.ease.join(", ")})`,
+      } as CSSProperties}
       aria-roledescription="presentation"
       aria-label="Ritrova"
     >
@@ -133,6 +135,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
           <source src="/brand/bloom-glyph.mp4" type="video/mp4" />
         </video>
       </div>
+      <div className="ritrova__sheet">
       <img
         className="ritrova__mark"
         src={slide.tone === "paper" ? "/bloom-mark.svg" : "/brand/mark.svg"}
@@ -175,6 +178,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
             Next
           </button>
         )}
+      </div>
       </div>
     </section>
   );
