@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { headerTravel } from "@/lib/motion";
+import { chromeSnap, headerTravel } from "@/lib/motion";
 
 type Tone = "paper" | "ink" | "orange";
 
@@ -105,10 +105,10 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     const mark = markRef.current;
     if (!turn || !mark) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const easing = `cubic-bezier(${headerTravel.ease.join(", ")})`;
+    const easing = `cubic-bezier(${chromeSnap.ease.join(", ")})`;
     mark.getAnimations().forEach((animation) => animation.cancel());
     mark.animate(
-      [{ transform: "rotate(0turn)" }, { transform: "rotate(1turn)" }],
+      [{ transform: "rotate(0turn)" }, { transform: "rotate(0.25turn)" }],
       { duration: 480, easing, fill: "none" },
     );
   }, [turn]);
