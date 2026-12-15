@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { BloomMark } from "@/components/operate/BloomMark";
 
 type Tone = "paper" | "ink" | "orange";
 
@@ -18,6 +19,7 @@ const SLIDES: { id: string; tone: Tone }[] = [
 
 export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const [index, setIndex] = useState(0);
+  const [intro, setIntro] = useState(true);
   const last = SLIDES.length - 1;
 
   const go = useCallback((next: number) => {
@@ -25,7 +27,13 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   }, [last]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setIntro(false), 3200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (intro) return;
       if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === " ") {
         event.preventDefault();
         go(index + 1);
@@ -37,7 +45,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index]);
+  }, [go, index, intro]);
 
   const slide = SLIDES[index];
 
@@ -47,10 +55,25 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
       aria-roledescription="presentation"
       aria-label="Ritrova"
     >
+      {intro ? (
+        <div
+          className="ritrova-intro"
+          role="presentation"
+          onAnimationEnd={(event) => {
+            if (event.animationName === "ritrova-intro-out") setIntro(false);
+          }}
+        >
+          <div className="ritrova-intro__lockup">
+            <BloomMark className="ritrova-intro__mark" />
+            <p className="ritrova-intro__name">Bloom Ventures</p>
+          </div>
+        </div>
+      ) : null}
+      <BloomMark className="ritrova__mark" />
       <p className="ritrova__count">
         {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
       </p>
-      <div className="ritrova__stage" key={slide.id}>
+      <div className="ritrova__stage" key={slide.id} inert={intro ? true : undefined}>
         {slide.id === "line" ? <Line /> : null}
         {slide.id === "position" ? <Position /> : null}
         {slide.id === "midas" ? <Midas /> : null}
@@ -61,7 +84,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
         {slide.id === "materials" ? <Materials /> : null}
         {slide.id === "pricing" ? <Pricing href={pricingHref} /> : null}
       </div>
-      <div className="ritrova__nav">
+      <div className="ritrova__nav" inert={intro ? true : undefined}>
         <button type="button" onClick={() => go(index - 1)} disabled={index === 0}>
           Back
         </button>

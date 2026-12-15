@@ -94,6 +94,126 @@
   margin: 0;
 }
 
+.ritrova__mark {
+  position: absolute;
+  top: clamp(24px, 4vw, 48px);
+  right: clamp(24px, 4vw, 48px);
+  width: 72px;
+  height: 72px;
+  color: var(--ritrova-orange);
+}
+
+.ritrova--ink .ritrova__mark,
+.ritrova--orange .ritrova__mark {
+  color: var(--ritrova-paper);
+}
+
+.ritrova-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #121212;
+  color: #f1e8d1;
+  animation: ritrova-intro-out 0.35s linear 2.15s both;
+}
+
+.ritrova-intro__lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  animation: ritrova-lockup-out 0.4s cubic-bezier(0.22, 1, 0.36, 1) 1.65s forwards;
+}
+
+.ritrova-intro__mark {
+  width: 140px;
+  height: 140px;
+}
+
+.bloom-mark__petal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ritrova-intro .bloom-mark__petal {
+  animation: ritrova-petal-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ritrova-intro .bloom-mark__petal:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.ritrova-intro .bloom-mark__petal:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.ritrova-intro .bloom-mark__petal:nth-child(4) {
+  animation-delay: 0.24s;
+}
+
+.ritrova-intro__name {
+  margin: 0;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  animation: ritrova-name-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both;
+}
+
+@keyframes ritrova-petal-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.72);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ritrova-name-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ritrova-lockup-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ritrova-intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritrova-intro .bloom-mark__petal,
+  .ritrova-intro__name,
+  .ritrova-intro__lockup {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .ritrova-intro {
+    animation: ritrova-intro-out 0.2s linear 0.45s both;
+  }
+}
+
 .ritrova__stage {
   display: flex;
   flex: 1;
