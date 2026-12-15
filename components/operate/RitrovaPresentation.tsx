@@ -26,12 +26,18 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const [intro, setIntro] = useState(true);
   const filmRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const markRef = useRef<HTMLImageElement>(null);
   const ended = useRef(false);
+  const [turn, setTurn] = useState(0);
   const last = SLIDES.length - 1;
   const slide = SLIDES[index];
 
   const go = useCallback((next: number) => {
-    setIndex(Math.min(last, Math.max(0, next)));
+    const value = Math.min(last, Math.max(0, next));
+    setIndex((current) => {
+      if (value > current) setTurn((count) => count + 1);
+      return value;
+    });
   }, [last]);
 
   const endFilm = useCallback(() => {
@@ -96,6 +102,18 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   }, [endFilm]);
 
   useEffect(() => {
+    const mark = markRef.current;
+    if (!turn || !mark) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const easing = `cubic-bezier(${headerTravel.ease.join(", ")})`;
+    mark.getAnimations().forEach((animation) => animation.cancel());
+    mark.animate(
+      [{ transform: "rotate(0turn)" }, { transform: "rotate(1turn)" }],
+      { duration: 480, easing, fill: "none" },
+    );
+  }, [turn]);
+
+  useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (intro) return;
       if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === " ") {
@@ -137,6 +155,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
       </div>
       <div className="ritrova__sheet">
       <img
+        ref={markRef}
         className="ritrova__mark"
         src={slide.tone === "paper" ? "/bloom-mark.svg" : "/brand/mark.svg"}
         alt=""
