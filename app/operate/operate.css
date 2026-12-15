@@ -98,49 +98,59 @@
   position: absolute;
   top: clamp(24px, 4vw, 48px);
   right: clamp(24px, 4vw, 48px);
-  width: 72px;
-  height: 72px;
+  width: 88px;
+  height: 88px;
   opacity: 0;
   pointer-events: none;
 }
 
+@property --field {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 .ritrova-film {
+  --field: 1;
   position: fixed;
   z-index: 20;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   overflow: hidden;
   background: #fef8f1;
   pointer-events: none;
+  transform-origin: center center;
   transition:
-    top 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.56s cubic-bezier(0.65, 0.02, 0.2, 1),
+    --field 0.16s linear;
+}
+
+.ritrova-film--dock {
+  --field: 0;
+  background: transparent;
+  mask-image:
+    url(/brand/glyph-mask.png),
+    linear-gradient(rgba(0, 0, 0, var(--field)), rgba(0, 0, 0, var(--field)));
+  mask-size: var(--fw) var(--fh), 100% 100%;
+  mask-position: center, center;
+  mask-repeat: no-repeat, no-repeat;
+  mask-composite: add;
+  -webkit-mask-image:
+    url(/brand/glyph-mask.png),
+    linear-gradient(rgba(0, 0, 0, var(--field)), rgba(0, 0, 0, var(--field)));
+  -webkit-mask-size: var(--fw) var(--fh), 100% 100%;
+  -webkit-mask-position: center, center;
+  -webkit-mask-repeat: no-repeat, no-repeat;
+  -webkit-mask-composite: source-over;
 }
 
 .ritrova-film__video {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: translate(-50%, -50%) scale(1.22);
-  transition:
-    width 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ritrova-film--mark {
-  background: transparent;
-  mask-image: url(/brand/mark.svg);
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
+  transform: scale(1.22);
+  transform-origin: center center;
 }
 
 .ritrova__stage {
