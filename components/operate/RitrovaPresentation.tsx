@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BloomMark } from "@/components/operate/BloomMark";
+import { BloomLockup } from "@/components/operate/BloomLockup";
 
 type Tone = "paper" | "ink" | "orange";
 
@@ -63,13 +63,10 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
             if (event.animationName === "ritrova-intro-out") setIntro(false);
           }}
         >
-          <div className="ritrova-intro__lockup">
-            <BloomMark className="ritrova-intro__mark" />
-            <p className="ritrova-intro__name">Bloom Ventures</p>
-          </div>
+          <BloomLockup className="ritrova-intro__lockup" />
         </div>
       ) : null}
-      <BloomMark className="ritrova__mark" />
+      <span className="ritrova__mark" aria-hidden="true" />
       <p className="ritrova__count">
         {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
       </p>

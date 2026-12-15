@@ -100,12 +100,16 @@
   right: clamp(24px, 4vw, 48px);
   width: 72px;
   height: 72px;
-  color: var(--ritrova-orange);
+  background: var(--ritrova-orange);
+  mask-image: url(/brand/mark.svg);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
 }
 
 .ritrova--ink .ritrova__mark,
 .ritrova--orange .ritrova__mark {
-  color: var(--ritrova-paper);
+  background: #fffefa;
 }
 
 .ritrova-intro {
@@ -115,21 +119,14 @@
   display: grid;
   place-items: center;
   background: #121212;
-  color: #f1e8d1;
+  color: #fffefa;
   animation: ritrova-intro-out 0.35s linear 2.15s both;
 }
 
 .ritrova-intro__lockup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
+  width: min(960px, 88vw);
+  height: auto;
   animation: ritrova-lockup-out 0.4s cubic-bezier(0.22, 1, 0.36, 1) 1.65s forwards;
-}
-
-.ritrova-intro__mark {
-  width: 140px;
-  height: 140px;
 }
 
 .bloom-mark__petal {
@@ -153,14 +150,7 @@
   animation-delay: 0.24s;
 }
 
-.ritrova-intro__name {
-  margin: 0;
-  font-family: var(--font-manifold), sans-serif;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-transform: uppercase;
+.ritrova-intro__word {
   animation: ritrova-name-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both;
 }
 
@@ -203,7 +193,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ritrova-intro .bloom-mark__petal,
-  .ritrova-intro__name,
+  .ritrova-intro__word,
   .ritrova-intro__lockup {
     animation: none;
     opacity: 1;
