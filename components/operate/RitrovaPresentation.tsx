@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { BloomLockup } from "@/components/operate/BloomLockup";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Tone = "paper" | "ink" | "orange";
 
@@ -17,19 +16,65 @@ const SLIDES: { id: string; tone: Tone }[] = [
   { id: "pricing", tone: "ink" },
 ];
 
+/** The flower mark's width, as a fraction of the 1920×1080 glyph film. */
+const MARK_W = 370 / 1920;
+
 export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const [index, setIndex] = useState(0);
   const [intro, setIntro] = useState(true);
+  const [docked, setDocked] = useState(false);
+  const filmRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const cornerRef = useRef<HTMLSpanElement>(null);
+  const dockedOnce = useRef(false);
   const last = SLIDES.length - 1;
 
   const go = useCallback((next: number) => {
     setIndex(Math.min(last, Math.max(0, next)));
   }, [last]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setIntro(false), 3200);
-    return () => window.clearTimeout(timer);
+  const dockFilm = useCallback(() => {
+    if (dockedOnce.current) return;
+    dockedOnce.current = true;
+    const film = filmRef.current;
+    const video = videoRef.current;
+    const corner = cornerRef.current?.getBoundingClientRect();
+    if (!film || !video || !corner) {
+      setIntro(false);
+      setDocked(true);
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      film.style.transition = "none";
+      video.style.transition = "none";
+      film.classList.add("ritrova-film--mark");
+    }
+    const frameW = corner.width / MARK_W;
+    const frameH = frameW * (9 / 16);
+    film.style.top = `${corner.top}px`;
+    film.style.left = `${corner.left}px`;
+    film.style.width = `${corner.width}px`;
+    film.style.height = `${corner.height}px`;
+    video.style.width = `${frameW}px`;
+    video.style.height = `${frameH}px`;
+    video.style.transform = "translate(-50%, -50%)";
+    setDocked(true);
+    setIntro(false);
   }, []);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      dockFilm();
+      return;
+    }
+    const video = videoRef.current;
+    if (!video) return;
+    video.play().catch(() => dockFilm());
+    const timer = window.setTimeout(dockFilm, 12000);
+    return () => window.clearTimeout(timer);
+  }, [dockFilm]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -55,18 +100,27 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
       aria-roledescription="presentation"
       aria-label="Ritrova"
     >
-      {intro ? (
-        <div
-          className="ritrova-intro"
-          role="presentation"
-          onAnimationEnd={(event) => {
-            if (event.animationName === "ritrova-intro-out") setIntro(false);
-          }}
+      <div
+        ref={filmRef}
+        className={docked ? "ritrova-film ritrova-film--docked" : "ritrova-film"}
+        onTransitionEnd={(event) => {
+          if (event.propertyName === "width") event.currentTarget.classList.add("ritrova-film--mark");
+        }}
+      >
+        <video
+          ref={videoRef}
+          className="ritrova-film__video"
+          muted
+          playsInline
+          preload="auto"
+          poster="/brand/glyph-poster.jpg"
+          aria-label="Bloom glyph"
+          onEnded={dockFilm}
         >
-          <BloomLockup className="ritrova-intro__lockup" />
-        </div>
-      ) : null}
-      <span className="ritrova__mark" aria-hidden="true" />
+          <source src="/brand/bloom-glyph.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <span ref={cornerRef} className="ritrova__mark" aria-hidden="true" />
       <p className="ritrova__count">
         {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
       </p>

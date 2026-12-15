@@ -100,109 +100,47 @@
   right: clamp(24px, 4vw, 48px);
   width: 72px;
   height: 72px;
-  background: var(--ritrova-orange);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ritrova-film {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #fef8f1;
+  pointer-events: none;
+  transition:
+    top 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ritrova-film__video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translate(-50%, -50%) scale(1.22);
+  transition:
+    width 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ritrova-film--mark {
+  background: transparent;
   mask-image: url(/brand/mark.svg);
   mask-repeat: no-repeat;
   mask-position: center;
   mask-size: contain;
-}
-
-.ritrova--ink .ritrova__mark,
-.ritrova--orange .ritrova__mark {
-  background: #fffefa;
-}
-
-.ritrova-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  background: #121212;
-  color: #fffefa;
-  animation: ritrova-intro-out 0.35s linear 2.15s both;
-}
-
-.ritrova-intro__lockup {
-  width: min(960px, 88vw);
-  height: auto;
-  animation: ritrova-lockup-out 0.4s cubic-bezier(0.22, 1, 0.36, 1) 1.65s forwards;
-}
-
-.bloom-mark__petal {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.ritrova-intro .bloom-mark__petal {
-  animation: ritrova-petal-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.ritrova-intro .bloom-mark__petal:nth-child(2) {
-  animation-delay: 0.08s;
-}
-
-.ritrova-intro .bloom-mark__petal:nth-child(3) {
-  animation-delay: 0.16s;
-}
-
-.ritrova-intro .bloom-mark__petal:nth-child(4) {
-  animation-delay: 0.24s;
-}
-
-.ritrova-intro__word {
-  animation: ritrova-name-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both;
-}
-
-@keyframes ritrova-petal-in {
-  from {
-    opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(0.72);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ritrova-name-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ritrova-lockup-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes ritrova-intro-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ritrova-intro .bloom-mark__petal,
-  .ritrova-intro__word,
-  .ritrova-intro__lockup {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .ritrova-intro {
-    animation: ritrova-intro-out 0.2s linear 0.45s both;
-  }
 }
 
 .ritrova__stage {
