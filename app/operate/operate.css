@@ -99,7 +99,7 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  width: min(920px, 100%);
+  width: min(1180px, 100%);
   margin: 0 auto;
   padding: 48px 0 32px;
 }
@@ -126,8 +126,14 @@
 
 .ritrova h1.ritrova__display {
   max-width: none;
-  font-size: clamp(32px, 4.6vw, 64px);
+  font-size: clamp(22px, 2.7vw, 44px);
   white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .ritrova h1.ritrova__display {
+    white-space: normal;
+  }
 }
 
 .ritrova__display span {

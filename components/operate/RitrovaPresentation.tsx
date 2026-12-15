@@ -97,12 +97,8 @@ function Line() {
   return (
     <>
       <Eyebrow>Ritrova</Eyebrow>
-      <h1 className="ritrova__display">
-        Point. Click. <span>Claim.</span>
-      </h1>
-      <p className="ritrova__deck">
-        Tax recovery that works for you — built for retail and institutional investors.
-      </p>
+      <h1 className="ritrova__display">Modern Tax Recovery for Retail and Institutional Investors</h1>
+      <p className="ritrova__deck">Tax recovery that works for you.</p>
     </>
   );
 }
