@@ -124,6 +124,12 @@
   line-height: 0.98;
 }
 
+.ritrova h1.ritrova__display {
+  max-width: none;
+  font-size: clamp(32px, 4.6vw, 64px);
+  white-space: nowrap;
+}
+
 .ritrova__display span {
   color: var(--ritrova-orange);
 }

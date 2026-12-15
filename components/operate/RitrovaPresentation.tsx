@@ -98,14 +98,10 @@ function Line() {
     <>
       <Eyebrow>Ritrova</Eyebrow>
       <h1 className="ritrova__display">
-        Point.
-        <br />
-        Click.
-        <br />
-        <span>Claim.</span>
+        Point. Click. <span>Claim.</span>
       </h1>
       <p className="ritrova__deck">
-        Withholding tax recovery that stays on. For a retail investor or an institution.
+        Tax recovery that works for you — built for retail and institutional investors.
       </p>
     </>
   );
