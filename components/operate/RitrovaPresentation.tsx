@@ -98,7 +98,7 @@ function Line() {
     <>
       <Eyebrow>Ritrova</Eyebrow>
       <h1 className="ritrova__display">Modern Tax Recovery for Retail and Institutional Investors</h1>
-      <p className="ritrova__deck">Tax recovery that works for you.</p>
+      <p className="ritrova__deck">Always on tax recovery arbitrage.</p>
     </>
   );
 }
