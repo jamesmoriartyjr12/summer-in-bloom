@@ -16,10 +16,6 @@ const SLIDES: { id: string; tone: Tone }[] = [
   { id: "pricing", tone: "ink" },
 ];
 
-/** Flower silhouette inside the 1920×1080 glyph film, measured on the finished frame. */
-const MARK_W = 405 / 1920;
-const MARK_H = 414 / 1080;
-const OPEN = 1.22;
 /** Source time when the flowers have taken the mark. Playback is faster than realtime. */
 const CUT = 6.45;
 const RATE = 3.8;
@@ -29,94 +25,59 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const [intro, setIntro] = useState(true);
   const filmRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const cornerRef = useRef<HTMLSpanElement>(null);
-  const dockedOnce = useRef(false);
+  const ended = useRef(false);
   const last = SLIDES.length - 1;
+  const slide = SLIDES[index];
 
   const go = useCallback((next: number) => {
     setIndex(Math.min(last, Math.max(0, next)));
   }, [last]);
 
-  const placeFilm = useCallback((animate: boolean) => {
+  const endFilm = useCallback(() => {
+    if (ended.current) return;
+    ended.current = true;
     const film = filmRef.current;
-    const corner = cornerRef.current?.getBoundingClientRect();
-    if (!film || !corner) return;
-    const width = film.offsetWidth;
-    const height = film.offsetHeight;
-    const videoAR = 16 / 9;
-    const boxAR = width / Math.max(height, 1);
-    const frameW = (boxAR > videoAR ? width : height * videoAR) * OPEN;
-    const frameH = frameW / videoAR;
-    const markW = frameW * MARK_W;
-    const markH = frameH * MARK_H;
-    const scale = Math.min(corner.width / markW, corner.height / markH);
-    const dx = corner.left + corner.width / 2 - width / 2;
-    const dy = corner.top + corner.height / 2 - height / 2;
-    const transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
-    film.style.setProperty("--fw", `${frameW}px`);
-    film.style.setProperty("--fh", `${frameH}px`);
-    film.classList.add("ritrova-film--dock");
-    if (!animate) {
-      film.style.transition = "none";
-      film.style.transform = transform;
-      return;
-    }
-    film.style.transform = transform;
-  }, []);
-
-  const dockFilm = useCallback(() => {
-    if (dockedOnce.current) return;
-    dockedOnce.current = true;
     const video = videoRef.current;
-    if (!filmRef.current || !video || !cornerRef.current) {
-      setIntro(false);
-      return;
+    video?.pause();
+    if (film) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        film.style.transition = "none";
+      }
+      film.classList.add("ritrova-film--done");
     }
-    video.pause();
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    placeFilm(!reduce);
     setIntro(false);
-  }, [placeFilm]);
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const preload = new Image();
-    preload.src = "/brand/glyph-mask.png";
 
     const showFinished = () => {
-      if (dockedOnce.current) return;
-      const dock = () => dockFilm();
+      if (ended.current) return;
+      const finish = () => endFilm();
       if (video.readyState >= 1 && Math.abs(video.currentTime - CUT) < 0.05) {
-        dock();
+        finish();
         return;
       }
       const seek = () => {
-        video.addEventListener("seeked", dock, { once: true });
+        video.addEventListener("seeked", finish, { once: true });
         video.currentTime = CUT;
       };
       if (video.readyState >= 1) seek();
       else video.addEventListener("loadedmetadata", seek, { once: true });
     };
 
-    const onResize = () => {
-      if (dockedOnce.current) placeFilm(false);
-    };
-    window.addEventListener("resize", onResize);
-
     if (reduce) {
-      showFinished();
-      return () => {
-        window.removeEventListener("resize", onResize);
-      };
+      endFilm();
+      return;
     }
 
     video.playbackRate = RATE;
     let raf = 0;
     const watch = () => {
       if (video.currentTime >= CUT) {
-        dockFilm();
+        endFilm();
         return;
       }
       raf = requestAnimationFrame(watch);
@@ -133,9 +94,8 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       video.removeEventListener("canplay", start);
-      window.removeEventListener("resize", onResize);
     };
-  }, [dockFilm, placeFilm]);
+  }, [endFilm]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -153,15 +113,13 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go, index, intro]);
 
-  const slide = SLIDES[index];
-
   return (
     <section
       className={`ritrova ritrova--${slide.tone}`}
       aria-roledescription="presentation"
       aria-label="Ritrova"
     >
-      <div ref={filmRef} className="ritrova-film">
+      <div ref={filmRef} className="ritrova-film" aria-hidden={intro ? undefined : true}>
         <video
           ref={videoRef}
           className="ritrova-film__video"
@@ -170,12 +128,16 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
           preload="auto"
           poster="/brand/glyph-poster.jpg"
           aria-label="Bloom glyph"
-          onEnded={dockFilm}
+          onEnded={endFilm}
         >
           <source src="/brand/bloom-glyph.mp4" type="video/mp4" />
         </video>
       </div>
-      <span ref={cornerRef} className="ritrova__mark" aria-hidden="true" />
+      <img
+        className="ritrova__mark"
+        src={slide.tone === "paper" ? "/bloom-mark.svg" : "/brand/mark.svg"}
+        alt=""
+      />
       <p className="ritrova__count">
         {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
       </p>
