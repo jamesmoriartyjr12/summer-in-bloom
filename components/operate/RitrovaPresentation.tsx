@@ -15,8 +15,8 @@ type Tone = "paper" | "ink" | "orange";
 
 const SLIDES: { id: string; tone: Tone; label: string }[] = [
   { id: "line", tone: "orange", label: "Ritrova" },
-  { id: "position", tone: "paper", label: "The position" },
-  { id: "midas", tone: "ink", label: "MIDAS" },
+  { id: "position", tone: "paper", label: "Positioning" },
+  { id: "midas", tone: "ink", label: "The competition" },
   { id: "audiences", tone: "paper", label: "Who it is for" },
   { id: "start", tone: "paper", label: "Starting" },
   { id: "windfall", tone: "orange", label: "The windfall" },
