@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { animate, motion, useMotionValue } from "framer-motion";
 import { chromeSnap, headerTravel } from "@/lib/motion";
+
+/** Hero slide snap from design/MOTION.md. The curve is the header travel, which does not overshoot. */
+const SCENE = 0.48;
 
 type Tone = "paper" | "ink" | "orange";
 
@@ -29,16 +33,88 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const markRef = useRef<HTMLImageElement>(null);
   const ended = useRef(false);
   const [turn, setTurn] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const indexRef = useRef(0);
+  const animRef = useRef<{ stop: () => void } | null>(null);
+  const dragRef = useRef({ active: false, pointer: -1, startX: 0, startY: 0, startT: 0, origin: 0, moved: false });
+  const x = useMotionValue(0);
   const last = SLIDES.length - 1;
   const slide = SLIDES[index];
+  indexRef.current = index;
 
-  const go = useCallback((next: number) => {
+  const trackWidth = useCallback(() => trackRef.current?.clientWidth || 1, []);
+
+  const moveTo = useCallback((page: number, immediate = false) => {
+    animRef.current?.stop();
+    const target = -page * trackWidth();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (immediate || reduce) {
+      x.set(target);
+      return;
+    }
+    animRef.current = animate(x, target, { duration: SCENE, ease: headerTravel.ease });
+  }, [trackWidth, x]);
+
+  const settle = useCallback((next: number, immediate = false) => {
     const value = Math.min(last, Math.max(0, next));
-    setIndex((current) => {
-      if (value > current) setTurn((count) => count + 1);
-      return value;
-    });
-  }, [last]);
+    const from = indexRef.current;
+    if (value > from) setTurn((count) => count + 1);
+    indexRef.current = value;
+    setIndex(value);
+    moveTo(value, immediate);
+  }, [last, moveTo]);
+
+  const rubber = useCallback((value: number) => {
+    const min = -last * trackWidth();
+    if (value > 0) return value * 0.32;
+    if (value < min) return min + (value - min) * 0.32;
+    return value;
+  }, [last, trackWidth]);
+
+  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (intro || event.button !== 0) return;
+    animRef.current?.stop();
+    dragRef.current = {
+      active: true,
+      pointer: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startT: performance.now(),
+      origin: x.get(),
+      moved: false,
+    };
+  }, [intro, x]);
+
+  const onPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || event.pointerId !== drag.pointer) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+        drag.active = false;
+        return;
+      }
+      if (Math.abs(dx) < 8) return;
+      drag.moved = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    x.set(rubber(drag.origin + dx));
+  }, [rubber, x]);
+
+  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || event.pointerId !== drag.pointer) return;
+    drag.active = false;
+    if (!drag.moved) return;
+    const width = trackWidth();
+    const dx = x.get() - (-indexRef.current * width);
+    const velocity = dx / Math.max(performance.now() - drag.startT, 1);
+    let next = indexRef.current;
+    if (dx <= -width * 0.16 || velocity <= -0.55) next += 1;
+    else if (dx >= width * 0.16 || velocity >= 0.55) next -= 1;
+    settle(next);
+  }, [settle, trackWidth, x]);
 
   const endFilm = useCallback(() => {
     if (ended.current) return;
@@ -118,16 +194,42 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
       if (intro) return;
       if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === " ") {
         event.preventDefault();
-        go(index + 1);
+        settle(index + 1);
       }
       if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
         event.preventDefault();
-        go(index - 1);
+        settle(index - 1);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index, intro]);
+  }, [settle, index, intro]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    let locked = false;
+    const onWheel = (event: WheelEvent) => {
+      if (intro || Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 16) return;
+      event.preventDefault();
+      if (locked) return;
+      locked = true;
+      window.setTimeout(() => {
+        locked = false;
+      }, SCENE * 1000 + 40);
+      settle(indexRef.current + (event.deltaX > 0 ? 1 : -1));
+    };
+    track.addEventListener("wheel", onWheel, { passive: false });
+    const onResize = () => {
+      animRef.current?.stop();
+      x.set(-indexRef.current * (trackRef.current?.clientWidth || 1));
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      track.removeEventListener("wheel", onWheel);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [intro, settle, x]);
 
   return (
     <section
@@ -154,53 +256,76 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
         </video>
       </div>
       <div className="ritrova__sheet">
+      <motion.div
+        ref={trackRef}
+        className="ritrova__track"
+        style={{ x }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        {SLIDES.map((item, dot) => (
+          <div
+            key={item.id}
+            className={`ritrova__page ritrova__page--${item.tone}`}
+            aria-hidden={dot === index ? undefined : true}
+            inert={intro || dot !== index ? true : undefined}
+          >
+            <p className="ritrova__count">
+              {String(dot + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
+            </p>
+            <div className="ritrova__stage">
+              <SlideBody id={item.id} pricingHref={pricingHref} />
+            </div>
+            <div className="ritrova__nav">
+              <button type="button" onClick={() => settle(dot - 1)} disabled={dot === 0}>
+                Back
+              </button>
+              <ol className="ritrova__dots">
+                {SLIDES.map((page, pageIndex) => (
+                  <li key={page.id}>
+                    <button
+                      type="button"
+                      aria-label={`Page ${pageIndex + 1}`}
+                      aria-current={pageIndex === dot ? "true" : undefined}
+                      onClick={() => settle(pageIndex)}
+                    />
+                  </li>
+                ))}
+              </ol>
+              {dot === last && pricingHref ? (
+                <a href={pricingHref}>Pricing</a>
+              ) : (
+                <button type="button" onClick={() => settle(dot + 1)} disabled={dot === last}>
+                  Next
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </motion.div>
       <img
         ref={markRef}
         className="ritrova__mark"
         src={slide.tone === "paper" ? "/bloom-mark.svg" : "/brand/mark.svg"}
         alt=""
       />
-      <p className="ritrova__count">
-        {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
-      </p>
-      <div className="ritrova__stage" key={slide.id} inert={intro ? true : undefined}>
-        {slide.id === "line" ? <Line /> : null}
-        {slide.id === "position" ? <Position /> : null}
-        {slide.id === "midas" ? <Midas /> : null}
-        {slide.id === "audiences" ? <Audiences /> : null}
-        {slide.id === "start" ? <Start /> : null}
-        {slide.id === "windfall" ? <Windfall /> : null}
-        {slide.id === "after" ? <After /> : null}
-        {slide.id === "materials" ? <Materials /> : null}
-        {slide.id === "pricing" ? <Pricing href={pricingHref} /> : null}
-      </div>
-      <div className="ritrova__nav" inert={intro ? true : undefined}>
-        <button type="button" onClick={() => go(index - 1)} disabled={index === 0}>
-          Back
-        </button>
-        <ol className="ritrova__dots">
-          {SLIDES.map((item, dot) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                aria-label={`Page ${dot + 1}`}
-                aria-current={dot === index ? "true" : undefined}
-                onClick={() => go(dot)}
-              />
-            </li>
-          ))}
-        </ol>
-        {index === last && pricingHref ? (
-          <a href={pricingHref}>Pricing</a>
-        ) : (
-          <button type="button" onClick={() => go(index + 1)} disabled={index === last}>
-            Next
-          </button>
-        )}
-      </div>
       </div>
     </section>
   );
+}
+
+function SlideBody({ id, pricingHref }: { id: string; pricingHref?: string }) {
+  if (id === "line") return <Line />;
+  if (id === "position") return <Position />;
+  if (id === "midas") return <Midas />;
+  if (id === "audiences") return <Audiences />;
+  if (id === "start") return <Start />;
+  if (id === "windfall") return <Windfall />;
+  if (id === "after") return <After />;
+  if (id === "materials") return <Materials />;
+  return <Pricing href={pricingHref} />;
 }
 
 function Eyebrow({ children }: { children: string }) {

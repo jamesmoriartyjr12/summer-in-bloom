@@ -97,11 +97,40 @@
 .ritrova__sheet {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  padding: clamp(24px, 4vw, 48px);
+  overflow: hidden;
   transform: translateY(100%);
   transition: transform var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.ritrova__track {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.ritrova__page {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(24px, 4vw, 48px);
+  box-sizing: border-box;
+}
+
+.ritrova__page--paper {
+  background: var(--ritrova-paper);
+  color: var(--ritrova-ink);
+}
+
+.ritrova__page--ink {
+  background: var(--ritrova-ink);
+  color: var(--ritrova-paper);
+}
+
+.ritrova__page--orange {
+  background: var(--ritrova-orange);
+  color: var(--ritrova-paper);
 }
 
 .ritrova--open .ritrova__sheet {
@@ -110,6 +139,7 @@
 
 .ritrova__mark {
   position: absolute;
+  z-index: 2;
   top: clamp(24px, 4vw, 48px);
   right: clamp(24px, 4vw, 48px);
   width: 60px;
@@ -172,7 +202,8 @@
   color: var(--ritrova-orange);
 }
 
-.ritrova--orange .ritrova__eyebrow {
+.ritrova--orange .ritrova__eyebrow,
+.ritrova__page--orange .ritrova__eyebrow {
   color: var(--ritrova-paper);
   opacity: 0.72;
 }
