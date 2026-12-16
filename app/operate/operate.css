@@ -68,6 +68,7 @@
   overflow: hidden;
   background: var(--ritrova-paper);
   color: var(--ritrova-ink);
+  transition: color var(--ritrova-travel) var(--ritrova-ease);
 }
 
 .ritrova--ink {
@@ -102,34 +103,43 @@
   transition: transform var(--ritrova-travel) var(--ritrova-ease);
 }
 
-.ritrova__track {
-  display: flex;
-  height: 100%;
-  width: 100%;
-  touch-action: pan-y;
+.ritrova__ground {
+  position: absolute;
+  inset: 0;
+  background: var(--ritrova-orange);
 }
 
-.ritrova__page {
+.ritrova__frame {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex: 0 0 100%;
   flex-direction: column;
   height: 100%;
   padding: clamp(24px, 4vw, 48px);
   box-sizing: border-box;
+  touch-action: pan-y;
+}
+
+.ritrova__story {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.ritrova__page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
 }
 
 .ritrova__page--paper {
-  background: var(--ritrova-paper);
   color: var(--ritrova-ink);
 }
 
-.ritrova__page--ink {
-  background: var(--ritrova-ink);
-  color: var(--ritrova-paper);
-}
-
+.ritrova__page--ink,
 .ritrova__page--orange {
-  background: var(--ritrova-orange);
   color: var(--ritrova-paper);
 }
 
@@ -145,6 +155,19 @@
   width: 60px;
   height: 60px;
   pointer-events: none;
+}
+
+.ritrova__mark img {
+  position: absolute;
+  inset: 0;
+  width: 60px;
+  height: 60px;
+  opacity: 0;
+  transition: opacity var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.ritrova__mark img.is-on {
+  opacity: 1;
 }
 
 .ritrova-film {
@@ -163,8 +186,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ritrova,
   .ritrova-film,
-  .ritrova__sheet {
+  .ritrova__sheet,
+  .ritrova__mark img {
     transition: none;
   }
 

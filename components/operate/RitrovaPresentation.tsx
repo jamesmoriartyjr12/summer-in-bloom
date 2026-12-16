@@ -1,11 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { animate, motion, useMotionValue } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { chromeSnap, headerTravel } from "@/lib/motion";
 
 /** Hero slide snap from design/MOTION.md. The curve is the header travel, which does not overshoot. */
 const SCENE = 0.48;
+/** The leaving page finishes before the next one starts, so the two never share the ground. */
+const LEAVE = 0.28;
+/** Enter travel cap from design/MOTION.md. */
+const TRAVEL = 16;
 
 type Tone = "paper" | "ink" | "orange";
 
@@ -25,68 +29,106 @@ const SLIDES: { id: string; tone: Tone }[] = [
 const CUT = 6.45;
 const RATE = 3.8;
 
+const TONE_RGB: Record<Tone, [number, number, number]> = {
+  paper: [0xfa, 0xf6, 0xec],
+  ink: [0x07, 0x0f, 0x18],
+  orange: [0xfa, 0x4c, 0x1f],
+};
+
+function toneColor(tone: Tone) {
+  const [r, g, b] = TONE_RGB[tone];
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function mixTone(from: Tone, to: Tone, amount: number) {
+  const start = TONE_RGB[from];
+  const end = TONE_RGB[to];
+  const t = Math.min(1, Math.max(0, amount));
+  const channel = start.map((value, i) => Math.round(value + (end[i] - value) * t));
+  return `rgb(${channel[0]}, ${channel[1]}, ${channel[2]})`;
+}
+
+let reduceMotion = false;
+
+const storyEase = headerTravel.ease;
+
+const storyVariants = {
+  enter: (dir: number) => (reduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: dir * TRAVEL }),
+  show: () => ({
+    opacity: 1,
+    x: 0,
+    transition: reduceMotion ? { duration: 0 } : { duration: SCENE, ease: storyEase },
+  }),
+  exit: (dir: number) => ({
+    opacity: reduceMotion ? 1 : 0,
+    x: reduceMotion ? 0 : dir * -TRAVEL,
+    transition: reduceMotion ? { duration: 0 } : { duration: LEAVE, ease: storyEase },
+  }),
+};
+
 export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const [index, setIndex] = useState(0);
   const [intro, setIntro] = useState(true);
+  const [dir, setDir] = useState(1);
   const filmRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const markRef = useRef<HTMLImageElement>(null);
+  const markRef = useRef<HTMLDivElement>(null);
+  const groundRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const ended = useRef(false);
   const [turn, setTurn] = useState(0);
-  const trackRef = useRef<HTMLDivElement>(null);
   const indexRef = useRef(0);
-  const animRef = useRef<{ stop: () => void } | null>(null);
-  const dragRef = useRef({ active: false, pointer: -1, startX: 0, startY: 0, startT: 0, origin: 0, moved: false });
-  const x = useMotionValue(0);
+  const introRef = useRef(true);
+  const dragRef = useRef({ active: false, pointer: -1, startX: 0, startY: 0, startT: 0, moved: false, dx: 0 });
+  const prefersReduce = useReducedMotion();
+  reduceMotion = !!prefersReduce;
   const last = SLIDES.length - 1;
   const slide = SLIDES[index];
   indexRef.current = index;
+  introRef.current = intro;
 
-  const trackWidth = useCallback(() => trackRef.current?.clientWidth || 1, []);
-
-  const moveTo = useCallback((page: number, immediate = false) => {
-    animRef.current?.stop();
-    const target = -page * trackWidth();
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (immediate || reduce) {
-      x.set(target);
+  const paint = useCallback((tone: Tone, withMotion: boolean) => {
+    const ground = groundRef.current;
+    if (!ground) return;
+    const next = toneColor(tone);
+    if (!withMotion || reduceMotion) {
+      ground.style.transition = "none";
+      ground.style.backgroundColor = next;
       return;
     }
-    animRef.current = animate(x, target, { duration: SCENE, ease: headerTravel.ease });
-  }, [trackWidth, x]);
+    ground.style.transition = `background-color ${headerTravel.duration}s cubic-bezier(${headerTravel.ease.join(", ")})`;
+    void ground.offsetWidth;
+    ground.style.backgroundColor = next;
+  }, []);
 
-  const settle = useCallback((next: number, immediate = false) => {
+  const settle = useCallback((next: number) => {
     const value = Math.min(last, Math.max(0, next));
     const from = indexRef.current;
-    if (value !== from) {
-      const sign = value > from ? 1 : -1;
-      setTurn((count) => sign * (Math.abs(count) + 1));
+    if (value === from) {
+      paint(SLIDES[from].tone, true);
+      return;
     }
+    const sign = value > from ? 1 : -1;
+    setDir(sign);
+    setTurn((count) => sign * (Math.abs(count) + 1));
     indexRef.current = value;
     setIndex(value);
-    moveTo(value, immediate);
-  }, [last, moveTo]);
-
-  const rubber = useCallback((value: number) => {
-    const min = -last * trackWidth();
-    if (value > 0) return value * 0.32;
-    if (value < min) return min + (value - min) * 0.32;
-    return value;
-  }, [last, trackWidth]);
+    paint(SLIDES[value].tone, true);
+  }, [last, paint]);
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (intro || event.button !== 0) return;
-    animRef.current?.stop();
+    if (introRef.current || event.button !== 0) return;
+    if ((event.target as HTMLElement).closest("button, a")) return;
     dragRef.current = {
       active: true,
       pointer: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       startT: performance.now(),
-      origin: x.get(),
       moved: false,
+      dx: 0,
     };
-  }, [intro, x]);
+  }, []);
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
@@ -102,22 +144,35 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
       drag.moved = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    x.set(rubber(drag.origin + dx));
-  }, [rubber, x]);
+    drag.dx = dx;
+    const ground = groundRef.current;
+    const width = frameRef.current?.clientWidth || 1;
+    if (!ground) return;
+    const from = indexRef.current;
+    const sign = dx < 0 ? 1 : -1;
+    const neighbor = from + sign;
+    ground.style.transition = "none";
+    if (neighbor < 0 || neighbor > last) {
+      ground.style.backgroundColor = toneColor(SLIDES[from].tone);
+      return;
+    }
+    const amount = Math.min(1, Math.abs(dx) / (width * 0.5));
+    ground.style.backgroundColor = mixTone(SLIDES[from].tone, SLIDES[neighbor].tone, amount);
+  }, [last]);
 
   const onPointerUp = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag.active || event.pointerId !== drag.pointer) return;
     drag.active = false;
     if (!drag.moved) return;
-    const width = trackWidth();
-    const dx = x.get() - (-indexRef.current * width);
+    const width = frameRef.current?.clientWidth || 1;
+    const dx = drag.dx;
     const velocity = dx / Math.max(performance.now() - drag.startT, 1);
     let next = indexRef.current;
     if (dx <= -width * 0.16 || velocity <= -0.55) next += 1;
     else if (dx >= width * 0.16 || velocity >= 0.55) next -= 1;
     settle(next);
-  }, [settle, trackWidth, x]);
+  }, [settle]);
 
   const endFilm = useCallback(() => {
     if (ended.current) return;
@@ -185,12 +240,14 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     if (!turn || !mark) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const easing = `cubic-bezier(${chromeSnap.ease.join(", ")})`;
-    mark.getAnimations().forEach((animation) => animation.cancel());
     const direction = turn > 0 ? 1 : -1;
-    mark.animate(
-      [{ transform: "rotate(0turn)" }, { transform: `rotate(${direction * 0.25}turn)` }],
-      { duration: 480, easing, fill: "none" },
-    );
+    mark.querySelectorAll("img").forEach((image) => {
+      image.getAnimations().forEach((animation) => animation.cancel());
+      image.animate(
+        [{ transform: "rotate(0turn)" }, { transform: `rotate(${direction * 0.25}turn)` }],
+        { duration: 480, easing, fill: "none" },
+      );
+    });
   }, [turn]);
 
   useEffect(() => {
@@ -210,30 +267,22 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   }, [settle, index, intro]);
 
   useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
+    const frame = frameRef.current;
+    if (!frame) return;
     let locked = false;
     const onWheel = (event: WheelEvent) => {
-      if (intro || Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 16) return;
+      if (introRef.current || Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 16) return;
       event.preventDefault();
       if (locked) return;
       locked = true;
       window.setTimeout(() => {
         locked = false;
-      }, SCENE * 1000 + 40);
+      }, headerTravel.duration * 1000 + 40);
       settle(indexRef.current + (event.deltaX > 0 ? 1 : -1));
     };
-    track.addEventListener("wheel", onWheel, { passive: false });
-    const onResize = () => {
-      animRef.current?.stop();
-      x.set(-indexRef.current * (trackRef.current?.clientWidth || 1));
-    };
-    window.addEventListener("resize", onResize);
-    return () => {
-      track.removeEventListener("wheel", onWheel);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [intro, settle, x]);
+    frame.addEventListener("wheel", onWheel, { passive: false });
+    return () => frame.removeEventListener("wheel", onWheel);
+  }, [settle]);
 
   return (
     <section
@@ -260,61 +309,64 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
         </video>
       </div>
       <div className="ritrova__sheet">
-      <motion.div
-        ref={trackRef}
-        className="ritrova__track"
-        style={{ x }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
-        {SLIDES.map((item, dot) => (
-          <div
-            key={item.id}
-            className={`ritrova__page ritrova__page--${item.tone}`}
-            aria-hidden={dot === index ? undefined : true}
-            inert={intro || dot !== index ? true : undefined}
-          >
-            <p className="ritrova__count">
-              {String(dot + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
-            </p>
-            <div className="ritrova__stage">
-              <SlideBody id={item.id} pricingHref={pricingHref} />
-            </div>
-            <div className="ritrova__nav">
-              <button type="button" className="ritrova__step" aria-label="Back" onClick={() => settle(dot - 1)} disabled={dot === 0}>
-                <Chevron dir="left" />
-              </button>
-              <ol className="ritrova__dots" style={{ "--pages": SLIDES.length, "--index": dot } as CSSProperties}>
-                {SLIDES.map((page, pageIndex) => (
-                  <li key={page.id}>
-                    <button
-                      type="button"
-                      aria-label={`Page ${pageIndex + 1}`}
-                      aria-current={pageIndex === dot ? "true" : undefined}
-                      onClick={() => settle(pageIndex)}
-                    />
-                  </li>
-                ))}
-              </ol>
-              {dot === last && pricingHref ? (
-                <a href={pricingHref}>Pricing</a>
-              ) : (
-                <button type="button" className="ritrova__step" aria-label="Next" onClick={() => settle(dot + 1)} disabled={dot === last}>
-                  <Chevron dir="right" />
-                </button>
-              )}
-            </div>
+        <div ref={groundRef} className="ritrova__ground" />
+        <div
+          ref={frameRef}
+          className="ritrova__frame"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <div className="ritrova__story">
+            <AnimatePresence initial={false} mode="wait" custom={dir}>
+              <motion.div
+                key={slide.id}
+                className={`ritrova__page ritrova__page--${slide.tone}`}
+                custom={dir}
+                variants={storyVariants}
+                initial="enter"
+                animate="show"
+                exit="exit"
+              >
+                <p className="ritrova__count">
+                  {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
+                </p>
+                <div className="ritrova__stage">
+                  <SlideBody id={slide.id} pricingHref={pricingHref} />
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
-        ))}
-      </motion.div>
-      <img
-        ref={markRef}
-        className="ritrova__mark"
-        src={slide.tone === "paper" ? "/bloom-mark.svg" : "/brand/mark.svg"}
-        alt=""
-      />
+          <div className="ritrova__nav" onPointerDown={(event) => event.stopPropagation()}>
+            <button type="button" className="ritrova__step" aria-label="Back" onClick={() => settle(index - 1)} disabled={index === 0}>
+              <Chevron dir="left" />
+            </button>
+            <ol className="ritrova__dots" style={{ "--pages": SLIDES.length, "--index": index } as CSSProperties}>
+              {SLIDES.map((page, pageIndex) => (
+                <li key={page.id}>
+                  <button
+                    type="button"
+                    aria-label={`Page ${pageIndex + 1}`}
+                    aria-current={pageIndex === index ? "true" : undefined}
+                    onClick={() => settle(pageIndex)}
+                  />
+                </li>
+              ))}
+            </ol>
+            {index === last && pricingHref ? (
+              <a href={pricingHref}>Pricing</a>
+            ) : (
+              <button type="button" className="ritrova__step" aria-label="Next" onClick={() => settle(index + 1)} disabled={index === last}>
+                <Chevron dir="right" />
+              </button>
+            )}
+          </div>
+        </div>
+        <div ref={markRef} className="ritrova__mark" aria-hidden="true">
+          <img className={slide.tone === "paper" ? "is-on" : ""} src="/bloom-mark.svg" alt="" />
+          <img className={slide.tone === "paper" ? "" : "is-on"} src="/brand/mark.svg" alt="" />
+        </div>
       </div>
     </section>
   );
