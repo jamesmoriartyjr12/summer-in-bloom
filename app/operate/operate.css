@@ -117,7 +117,7 @@
   height: 100%;
   padding: clamp(24px, 4vw, 48px);
   box-sizing: border-box;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .ritrova__story {

@@ -53,15 +53,15 @@ let reduceMotion = false;
 const storyEase = headerTravel.ease;
 
 const storyVariants = {
-  enter: (dir: number) => (reduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: dir * TRAVEL }),
+  enter: (dir: number) => (reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: dir * TRAVEL }),
   show: () => ({
     opacity: 1,
-    x: 0,
+    y: 0,
     transition: reduceMotion ? { duration: 0 } : { duration: SCENE, ease: storyEase },
   }),
   exit: (dir: number) => ({
     opacity: reduceMotion ? 1 : 0,
-    x: reduceMotion ? 0 : dir * -TRAVEL,
+    y: reduceMotion ? 0 : dir * -TRAVEL,
     transition: reduceMotion ? { duration: 0 } : { duration: LEAVE, ease: storyEase },
   }),
 };
@@ -79,7 +79,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const [turn, setTurn] = useState(0);
   const indexRef = useRef(0);
   const introRef = useRef(true);
-  const dragRef = useRef({ active: false, pointer: -1, startX: 0, startY: 0, startT: 0, moved: false, dx: 0 });
+  const dragRef = useRef({ active: false, pointer: -1, startX: 0, startY: 0, startT: 0, moved: false, dy: 0 });
   const prefersReduce = useReducedMotion();
   reduceMotion = !!prefersReduce;
   const last = SLIDES.length - 1;
@@ -126,7 +126,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
       startY: event.clientY,
       startT: performance.now(),
       moved: false,
-      dx: 0,
+      dy: 0,
     };
   }, []);
 
@@ -136,27 +136,27 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     if (!drag.moved) {
-      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
         drag.active = false;
         return;
       }
-      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) < 8) return;
       drag.moved = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    drag.dx = dx;
+    drag.dy = dy;
     const ground = groundRef.current;
-    const width = frameRef.current?.clientWidth || 1;
+    const height = frameRef.current?.clientHeight || 1;
     if (!ground) return;
     const from = indexRef.current;
-    const sign = dx < 0 ? 1 : -1;
+    const sign = dy < 0 ? 1 : -1;
     const neighbor = from + sign;
     ground.style.transition = "none";
     if (neighbor < 0 || neighbor > last) {
       ground.style.backgroundColor = toneColor(SLIDES[from].tone);
       return;
     }
-    const amount = Math.min(1, Math.abs(dx) / (width * 0.5));
+    const amount = Math.min(1, Math.abs(dy) / (height * 0.5));
     ground.style.backgroundColor = mixTone(SLIDES[from].tone, SLIDES[neighbor].tone, amount);
   }, [last]);
 
@@ -165,12 +165,12 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     if (!drag.active || event.pointerId !== drag.pointer) return;
     drag.active = false;
     if (!drag.moved) return;
-    const width = frameRef.current?.clientWidth || 1;
-    const dx = drag.dx;
-    const velocity = dx / Math.max(performance.now() - drag.startT, 1);
+    const height = frameRef.current?.clientHeight || 1;
+    const dy = drag.dy;
+    const velocity = dy / Math.max(performance.now() - drag.startT, 1);
     let next = indexRef.current;
-    if (dx <= -width * 0.16 || velocity <= -0.55) next += 1;
-    else if (dx >= width * 0.16 || velocity >= 0.55) next -= 1;
+    if (dy <= -height * 0.16 || velocity <= -0.55) next += 1;
+    else if (dy >= height * 0.16 || velocity >= 0.55) next -= 1;
     settle(next);
   }, [settle]);
 
@@ -271,14 +271,14 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     if (!frame) return;
     let locked = false;
     const onWheel = (event: WheelEvent) => {
-      if (introRef.current || Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 16) return;
+      if (introRef.current || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || Math.abs(event.deltaY) < 16) return;
       event.preventDefault();
       if (locked) return;
       locked = true;
       window.setTimeout(() => {
         locked = false;
       }, headerTravel.duration * 1000 + 40);
-      settle(indexRef.current + (event.deltaX > 0 ? 1 : -1));
+      settle(indexRef.current + (event.deltaY > 0 ? 1 : -1));
     };
     frame.addEventListener("wheel", onWheel, { passive: false });
     return () => frame.removeEventListener("wheel", onWheel);
