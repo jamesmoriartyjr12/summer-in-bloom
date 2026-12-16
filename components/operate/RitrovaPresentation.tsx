@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { chromeSnap, headerTravel } from "@/lib/motion";
 
@@ -494,8 +495,8 @@ function After() {
 }
 
 const DELIVERABLES = [
-  ["Ritrova.io brand system", "Built for agentic scale."],
-  ["Ritrova.io web ecosystem", "The onboarding gateway for institutions and retail investors."],
+  ["Brand system", "Built for agentic scale."],
+  ["Web ecosystem", "The onboarding gateway for institutions and retail investors."],
   [
     "Simple and easy onboarding",
     "Account connectors, doc upload mechanics, and hook mechanics to deliver the windfall upfront.",
@@ -512,12 +513,36 @@ const DELIVERABLES = [
 
 function Materials() {
   const [open, setOpen] = useState<number | null>(null);
+  const cursorRef = useRef<HTMLSpanElement>(null);
+  const reduce = useReducedMotion();
+
+  const placeCursor = (event: ReactPointerEvent<HTMLUListElement>) => {
+    const el = cursorRef.current;
+    if (!el || reduce) return;
+    const button = (event.target as HTMLElement).closest("button");
+    const hot = button instanceof HTMLButtonElement;
+    el.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) translate(-50%, -50%) scale(${hot ? 1.75 : 1})`;
+    el.classList.toggle("is-hot", hot);
+    if (hot) {
+      const rect = button.getBoundingClientRect();
+      button.style.setProperty("--x", `${event.clientX - rect.left}px`);
+    }
+  };
 
   return (
     <>
       <Eyebrow>The technical ecosystem</Eyebrow>
       <h1>Value in product execution</h1>
-      <ul className="ritrova__list ritrova__deliverables" onPointerDown={(event) => event.stopPropagation()}>
+      <ul
+        className="ritrova__list ritrova__deliverables"
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerEnter={(event) => {
+          cursorRef.current?.classList.add("is-on");
+          placeCursor(event);
+        }}
+        onPointerMove={placeCursor}
+        onPointerLeave={() => cursorRef.current?.classList.remove("is-on", "is-hot")}
+      >
         {DELIVERABLES.map(([name, note], index) => {
           const on = open === index;
           return (
@@ -530,6 +555,9 @@ function Materials() {
           );
         })}
       </ul>
+      {reduce
+        ? null
+        : createPortal(<span ref={cursorRef} className="ritrova__cursor" aria-hidden="true" />, document.querySelector(".ritrova") ?? document.body)}
     </>
   );
 }
