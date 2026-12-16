@@ -353,7 +353,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   transition:
     background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -418,7 +418,7 @@
   font-size: clamp(18px, 2.2vw, 28px);
   letter-spacing: 0.04em;
   line-height: 1.15;
-  color: var(--ritrova-orange);
+  color: var(--ritrova-ink);
 }
 
 .ritrova .ritrova__deliverables .ritrova__deliverable-name::after {
