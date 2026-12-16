@@ -13,16 +13,16 @@ const TRAVEL = 16;
 
 type Tone = "paper" | "ink" | "orange";
 
-const SLIDES: { id: string; tone: Tone }[] = [
-  { id: "line", tone: "orange" },
-  { id: "position", tone: "paper" },
-  { id: "midas", tone: "ink" },
-  { id: "audiences", tone: "paper" },
-  { id: "start", tone: "paper" },
-  { id: "windfall", tone: "orange" },
-  { id: "after", tone: "paper" },
-  { id: "materials", tone: "paper" },
-  { id: "pricing", tone: "ink" },
+const SLIDES: { id: string; tone: Tone; label: string }[] = [
+  { id: "line", tone: "orange", label: "Ritrova" },
+  { id: "position", tone: "paper", label: "The position" },
+  { id: "midas", tone: "ink", label: "MIDAS" },
+  { id: "audiences", tone: "paper", label: "Who it is for" },
+  { id: "start", tone: "paper", label: "Starting" },
+  { id: "windfall", tone: "orange", label: "The windfall" },
+  { id: "after", tone: "paper", label: "After" },
+  { id: "materials", tone: "paper", label: "Materials" },
+  { id: "pricing", tone: "ink", label: "Pricing" },
 ];
 
 /** Source time when the flowers have taken the mark. Playback is faster than realtime. */
@@ -338,30 +338,30 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
               </motion.div>
             </AnimatePresence>
           </div>
-          <div className="ritrova__nav" onPointerDown={(event) => event.stopPropagation()}>
-            <button type="button" className="ritrova__step" aria-label="Back" onClick={() => settle(index - 1)} disabled={index === 0}>
-              <Chevron dir="left" />
-            </button>
-            <ol className="ritrova__dots" style={{ "--pages": SLIDES.length, "--index": index } as CSSProperties}>
-              {SLIDES.map((page, pageIndex) => (
-                <li key={page.id}>
-                  <button
-                    type="button"
-                    aria-label={`Page ${pageIndex + 1}`}
-                    aria-current={pageIndex === index ? "true" : undefined}
-                    onClick={() => settle(pageIndex)}
-                  />
-                </li>
-              ))}
-            </ol>
-            {index === last && pricingHref ? (
-              <a href={pricingHref}>Pricing</a>
-            ) : (
-              <button type="button" className="ritrova__step" aria-label="Next" onClick={() => settle(index + 1)} disabled={index === last}>
-                <Chevron dir="right" />
-              </button>
+          <nav
+            className="ritrova__nav"
+            aria-label="Pages"
+            style={{ "--index": index } as CSSProperties}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <span className="ritrova__menu-mark" aria-hidden="true" />
+            {SLIDES.map((page, pageIndex) =>
+              page.id === "pricing" && pageIndex === index && pricingHref ? (
+                <a key={page.id} href={pricingHref} aria-current="page">
+                  {page.label}
+                </a>
+              ) : (
+                <button
+                  key={page.id}
+                  type="button"
+                  aria-current={pageIndex === index ? "true" : undefined}
+                  onClick={() => settle(pageIndex)}
+                >
+                  {page.label}
+                </button>
+              ),
             )}
-          </div>
+          </nav>
         </div>
         <div ref={markRef} className="ritrova__mark" aria-hidden="true">
           <img className={slide.tone === "paper" ? "is-on" : ""} src="/bloom-mark.svg" alt="" />
@@ -382,19 +382,6 @@ function SlideBody({ id, pricingHref }: { id: string; pricingHref?: string }) {
   if (id === "after") return <After />;
   if (id === "materials") return <Materials />;
   return <Pricing href={pricingHref} />;
-}
-
-function Chevron({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-      <path
-        d={dir === "left" ? "M9 2.5 L4 7 L9 11.5" : "M5 2.5 L10 7 L5 11.5"}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-      />
-    </svg>
-  );
 }
 
 function Eyebrow({ children }: { children: string }) {
