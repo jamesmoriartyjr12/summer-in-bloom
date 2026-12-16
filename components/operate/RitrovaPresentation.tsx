@@ -20,7 +20,7 @@ const SLIDES: { id: string; tone: Tone; label: string }[] = [
   { id: "audiences", tone: "paper", label: "Who it is for" },
   { id: "start", tone: "paper", label: "Value up front" },
   { id: "windfall", tone: "orange", label: "Own the windfall" },
-  { id: "after", tone: "paper", label: "After" },
+  { id: "after", tone: "paper", label: "Automated retention" },
   { id: "materials", tone: "paper", label: "Materials" },
   { id: "pricing", tone: "ink", label: "Pricing" },
 ];
