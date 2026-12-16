@@ -497,7 +497,7 @@ function Materials() {
   return (
     <>
       <Eyebrow>The engagement</Eyebrow>
-      <h1>What we'll do.</h1>
+      <h1>{"What we'll do."}</h1>
       <ul className="ritrova__list">
         <li>
           <span>Ritrova.io brand system</span>
