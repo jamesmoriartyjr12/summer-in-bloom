@@ -496,19 +496,10 @@ function After() {
 
 const DELIVERABLES = [
   ["Brand system", "Built for agentic scale."],
-  ["Web ecosystem", "The onboarding gateway for institutions and retail investors."],
-  [
-    "Simple and easy onboarding",
-    "Account connectors, doc upload mechanics, and hook mechanics to deliver the windfall upfront.",
-  ],
-  [
-    "Headless and headed product",
-    "Remains fluid, conversational, and creates the platform for cross-selling opportunities in the future.",
-  ],
-  [
-    "Lifecycle and comms",
-    "Copilots for onboarding, drop off, account creation, windfall delivery, and a proactive customer lifecycle.",
-  ],
+  ["Web ecosystem", "The gateway for institutions and retail."],
+  ["Simple and easy onboarding", "Connectors and hooks. The windfall, upfront."],
+  ["Headless and headed product", "Fluid, conversational, and ready to cross-sell."],
+  ["Lifecycle and comms", "Copilots across the whole lifecycle."],
 ] as const;
 
 function Materials() {
