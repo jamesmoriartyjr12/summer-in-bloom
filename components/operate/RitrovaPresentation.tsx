@@ -493,32 +493,42 @@ function After() {
   );
 }
 
+const DELIVERABLES = [
+  ["Ritrova.io brand system", "Built for agentic scale."],
+  ["Ritrova.io web ecosystem", "The onboarding gateway for institutions and retail investors."],
+  [
+    "Simple and easy onboarding",
+    "Account connectors, doc upload mechanics, and hook mechanics to deliver the windfall upfront.",
+  ],
+  [
+    "Headless and headed product",
+    "Remains fluid, conversational, and creates the platform for cross-selling opportunities in the future.",
+  ],
+  [
+    "Lifecycle and comms",
+    "Copilots for onboarding, drop off, account creation, windfall delivery, and a proactive customer lifecycle.",
+  ],
+] as const;
+
 function Materials() {
+  const [open, setOpen] = useState<number | null>(null);
+
   return (
     <>
       <Eyebrow>The technical ecosystem</Eyebrow>
       <h1>Value in product execution</h1>
-      <ul className="ritrova__list ritrova__deliverables">
-        <li>
-          <span>Ritrova.io brand system</span>
-          Built for agentic scale.
-        </li>
-        <li>
-          <span>Ritrova.io web ecosystem</span>
-          The onboarding gateway for institutions and retail investors.
-        </li>
-        <li>
-          <span>Simple and easy onboarding</span>
-          Account connectors, doc upload mechanics, and hook mechanics to deliver the windfall upfront.
-        </li>
-        <li>
-          <span>Recurring product</span>
-          Remains fluid, conversational, and creates the platform for cross-selling opportunities in the future.
-        </li>
-        <li>
-          <span>Lifecycle and comms</span>
-          Copilots for onboarding, drop off, account creation, windfall delivery, and a proactive customer lifecycle.
-        </li>
+      <ul className="ritrova__list ritrova__deliverables" onPointerDown={(event) => event.stopPropagation()}>
+        {DELIVERABLES.map(([name, note], index) => {
+          const on = open === index;
+          return (
+            <li key={name}>
+              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : index)}>
+                <span className="ritrova__deliverable-name">{name}</span>
+                <span className="ritrova__deliverable-note">{note}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </>
   );

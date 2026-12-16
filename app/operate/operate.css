@@ -329,20 +329,86 @@
   grid-template-columns: none;
 }
 
-.ritrova .ritrova__deliverables li {
-  display: block;
-  padding-top: 18px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: color-mix(in srgb, currentColor 46%, transparent);
+.ritrova .ritrova__deliverables {
+  pointer-events: auto;
 }
 
-.ritrova .ritrova__deliverables span {
-  margin: 0 0 4px;
+.ritrova .ritrova__deliverables li {
+  display: block;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ritrova .ritrova__deliverables button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ritrova .ritrova__deliverables button:hover,
+.ritrova .ritrova__deliverables button:focus-visible {
+  border-top-color: color-mix(in srgb, var(--ritrova-orange) 55%, transparent);
+}
+
+.ritrova .ritrova__deliverables button[aria-expanded="true"] {
+  border-top-color: var(--ritrova-orange);
+}
+
+.ritrova .ritrova__deliverables button:focus-visible {
+  outline: 1px solid var(--ritrova-orange);
+  outline-offset: 4px;
+}
+
+.ritrova .ritrova__deliverables .ritrova__deliverable-name {
+  margin: 0;
   font-size: clamp(18px, 2.2vw, 28px);
   letter-spacing: 0.04em;
   line-height: 1.15;
   color: var(--ritrova-orange);
+}
+
+.ritrova .ritrova__deliverables .ritrova__deliverable-name::after {
+  content: "+";
+  margin-left: 12px;
+  font-size: 0.72em;
+}
+
+.ritrova .ritrova__deliverables button[aria-expanded="true"] .ritrova__deliverable-name::after {
+  content: "\2013";
+}
+
+.ritrova .ritrova__deliverables .ritrova__deliverable-note {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-archivo), sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+  opacity: 0;
+  transition:
+    max-height 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ritrova .ritrova__deliverables button[aria-expanded="true"] .ritrova__deliverable-note {
+  max-height: 6em;
+  margin-top: 6px;
+  opacity: 1;
 }
 
 .ritrova__go {
@@ -404,7 +470,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ritrova__menu-mark {
+  .ritrova__menu-mark,
+  .ritrova__deliverables button,
+  .ritrova__deliverable-note {
     transition: none;
   }
 }
