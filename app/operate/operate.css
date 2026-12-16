@@ -345,10 +345,13 @@
 
 .ritrova .ritrova__deliverables button {
   position: relative;
-  display: block;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 32px;
   width: 100%;
   margin: 0;
-  padding: 14px calc(var(--deliverable-pad) + max(0px, (100vw - 2 * var(--deliverable-pad) - 1180px) / 2));
+  padding: 24px calc(var(--deliverable-pad) + max(0px, (100vw - 2 * var(--deliverable-pad) - 1180px) / 2));
   border: 0;
   border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   background: transparent;
@@ -434,27 +437,31 @@
 
 .ritrova .ritrova__deliverables .ritrova__deliverable-note {
   display: block;
-  max-height: 0;
-  overflow: hidden;
+  justify-self: stretch;
   margin: 0;
+  overflow: hidden;
   font-family: var(--font-archivo), sans-serif;
   font-size: 14px;
   font-weight: 400;
   letter-spacing: 0;
-  line-height: 1.45;
+  line-height: 1;
+  text-align: right;
   text-transform: none;
   color: color-mix(in srgb, currentColor 72%, transparent);
   opacity: 0;
-  transition:
-    max-height 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    margin 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: absolute;
+  width: 0;
+  height: 0;
+  transition: opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .ritrova .ritrova__deliverables button[aria-expanded="true"] .ritrova__deliverable-note {
-  max-height: 6em;
-  margin-top: 6px;
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
   opacity: 1;
+  transform: translateY(0.36em);
 }
 
 .ritrova__go {
@@ -547,5 +554,12 @@
 
   .ritrova__list span {
     margin-bottom: 6px;
+  }
+
+  .ritrova .ritrova__deliverables button {
+    grid-template-columns: 1fr;
+    row-gap: 8px;
+    padding-top: 22px;
+    padding-bottom: 22px;
   }
 }
