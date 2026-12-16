@@ -405,7 +405,7 @@
 .ritrova .ritrova__deliverables button:hover,
 .ritrova .ritrova__deliverables button:focus-visible {
   outline: none;
-  background: color-mix(in srgb, var(--ritrova-orange) 16%, transparent);
+  background: color-mix(in srgb, var(--ritrova-ink) 8%, var(--ritrova-paper));
 }
 
 .ritrova .ritrova__deliverables button[aria-expanded="true"] {
