@@ -313,7 +313,7 @@
 
 .ritrova__list li {
   display: grid;
-  grid-template-columns: 9.5rem 1fr;
+  grid-template-columns: minmax(14rem, 20rem) 1fr;
   gap: 16px;
   align-items: baseline;
   padding-top: 14px;

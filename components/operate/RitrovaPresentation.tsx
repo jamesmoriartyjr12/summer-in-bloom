@@ -496,16 +496,29 @@ function After() {
 function Materials() {
   return (
     <>
-      <Eyebrow>What goes to market</Eyebrow>
-      <h1>The brand is nailed first.</h1>
-      <p>The site can start small. It is a full workup of this position.</p>
+      <Eyebrow>The engagement</Eyebrow>
+      <h1>What we'll do.</h1>
       <ul className="ritrova__list">
-        <li>The line, and a brand that feels like a product.</li>
-        <li>A site with a retail door and an institutional door.</li>
-        <li>Onboarding a person can finish, connected to the systems they use.</li>
-        <li>The windfall, designed as an experience.</li>
-        <li>Briefings tied to the portfolio.</li>
-        <li>A January announcement, and a note to send after a call.</li>
+        <li>
+          <span>Ritrova.io brand system</span>
+          Built for agentic scale.
+        </li>
+        <li>
+          <span>Ritrova.io web ecosystem</span>
+          The onboarding gateway for institutions and retail investors.
+        </li>
+        <li>
+          <span>Simple and easy onboarding</span>
+          Account connectors, doc upload mechanics, and hook mechanics to deliver the windfall upfront.
+        </li>
+        <li>
+          <span>Recurring product</span>
+          Remains fluid, conversational, and creates the platform for cross-selling opportunities in the future.
+        </li>
+        <li>
+          <span>Lifecycle and comms</span>
+          Copilots for onboarding, drop off, account creation, windfall delivery, and a proactive customer lifecycle.
+        </li>
       </ul>
     </>
   );
