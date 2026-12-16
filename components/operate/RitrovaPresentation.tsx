@@ -58,7 +58,10 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
   const settle = useCallback((next: number, immediate = false) => {
     const value = Math.min(last, Math.max(0, next));
     const from = indexRef.current;
-    if (value > from) setTurn((count) => count + 1);
+    if (value !== from) {
+      const sign = value > from ? 1 : -1;
+      setTurn((count) => sign * (Math.abs(count) + 1));
+    }
     indexRef.current = value;
     setIndex(value);
     moveTo(value, immediate);
@@ -183,8 +186,9 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const easing = `cubic-bezier(${chromeSnap.ease.join(", ")})`;
     mark.getAnimations().forEach((animation) => animation.cancel());
+    const direction = turn > 0 ? 1 : -1;
     mark.animate(
-      [{ transform: "rotate(0turn)" }, { transform: "rotate(0.25turn)" }],
+      [{ transform: "rotate(0turn)" }, { transform: `rotate(${direction * 0.25}turn)` }],
       { duration: 480, easing, fill: "none" },
     );
   }, [turn]);
