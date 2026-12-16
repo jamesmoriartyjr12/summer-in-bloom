@@ -330,6 +330,9 @@
 }
 
 .ritrova .ritrova__deliverables {
+  --deliverable-pad: clamp(24px, 4vw, 48px);
+  width: 100vw;
+  margin: 32px 0 0 calc(50% - 50vw);
   pointer-events: auto;
 }
 
@@ -343,30 +346,29 @@
   display: block;
   width: 100%;
   margin: 0;
-  padding: 16px 0 0;
+  padding: 14px calc(var(--deliverable-pad) + max(0px, (100vw - 2 * var(--deliverable-pad) - 1180px) / 2));
   border: 0;
   border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-  background: none;
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .ritrova .ritrova__deliverables button:hover,
 .ritrova .ritrova__deliverables button:focus-visible {
-  border-top-color: color-mix(in srgb, var(--ritrova-orange) 55%, transparent);
+  outline: none;
+  background: color-mix(in srgb, var(--ritrova-orange) 16%, transparent);
 }
 
 .ritrova .ritrova__deliverables button[aria-expanded="true"] {
   border-top-color: var(--ritrova-orange);
 }
 
-.ritrova .ritrova__deliverables button:focus-visible {
-  outline: 1px solid var(--ritrova-orange);
-  outline-offset: 4px;
-}
 
 .ritrova .ritrova__deliverables .ritrova__deliverable-name {
   margin: 0;
