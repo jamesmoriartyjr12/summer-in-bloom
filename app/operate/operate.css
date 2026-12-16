@@ -97,7 +97,7 @@
 .ritrova__sheet {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   transform: translateY(100%);
   transition: transform var(--ritrova-travel) var(--ritrova-ease);
 }
@@ -343,25 +343,91 @@
   cursor: default;
 }
 
+.ritrova__nav .ritrova__step {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+  border-radius: 50%;
+}
+
 .ritrova__dots {
-  display: flex;
-  gap: 8px;
+  --pages: 9;
+  --index: 0;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  width: min(220px, 46vw);
+  height: 28px;
   margin: 0;
   padding: 0;
   list-style: none;
+  container-type: inline-size;
+}
+
+.ritrova__dots::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+.ritrova__dots::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc((100cqi / var(--pages) - 15px) / 2);
+  width: 15px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  transform: translateY(-50%) translateX(calc(var(--index) * (100cqi / var(--pages))));
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ritrova__dots li {
+  display: flex;
+  justify-content: center;
 }
 
 .ritrova__dots button {
-  width: 8px;
-  height: 8px;
+  position: relative;
+  width: 100%;
+  height: 28px;
   padding: 0;
-  border: 1px solid currentColor;
-  border-radius: 99px;
+  border: 0;
   background: transparent;
 }
 
-.ritrova__dots button[aria-current="true"] {
+.ritrova__dots button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 7px;
   background: currentColor;
+  opacity: 0.45;
+  transform: translate(-50%, -50%);
+}
+
+.ritrova__dots button[aria-current="true"]::after {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritrova__dots::after {
+    transition: none;
+  }
 }
 
 @media (max-width: 700px) {

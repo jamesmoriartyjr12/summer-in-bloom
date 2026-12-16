@@ -283,10 +283,10 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
               <SlideBody id={item.id} pricingHref={pricingHref} />
             </div>
             <div className="ritrova__nav">
-              <button type="button" onClick={() => settle(dot - 1)} disabled={dot === 0}>
-                Back
+              <button type="button" className="ritrova__step" aria-label="Back" onClick={() => settle(dot - 1)} disabled={dot === 0}>
+                <Chevron dir="left" />
               </button>
-              <ol className="ritrova__dots">
+              <ol className="ritrova__dots" style={{ "--pages": SLIDES.length, "--index": dot } as CSSProperties}>
                 {SLIDES.map((page, pageIndex) => (
                   <li key={page.id}>
                     <button
@@ -301,8 +301,8 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
               {dot === last && pricingHref ? (
                 <a href={pricingHref}>Pricing</a>
               ) : (
-                <button type="button" onClick={() => settle(dot + 1)} disabled={dot === last}>
-                  Next
+                <button type="button" className="ritrova__step" aria-label="Next" onClick={() => settle(dot + 1)} disabled={dot === last}>
+                  <Chevron dir="right" />
                 </button>
               )}
             </div>
@@ -330,6 +330,19 @@ function SlideBody({ id, pricingHref }: { id: string; pricingHref?: string }) {
   if (id === "after") return <After />;
   if (id === "materials") return <Materials />;
   return <Pricing href={pricingHref} />;
+}
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d={dir === "left" ? "M9 2.5 L4 7 L9 11.5" : "M5 2.5 L10 7 L5 11.5"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+    </svg>
+  );
 }
 
 function Eyebrow({ children }: { children: string }) {
