@@ -329,6 +329,22 @@
   grid-template-columns: none;
 }
 
+.ritrova .ritrova__deliverables li {
+  display: block;
+  padding-top: 18px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: color-mix(in srgb, currentColor 46%, transparent);
+}
+
+.ritrova .ritrova__deliverables span {
+  margin: 0 0 4px;
+  font-size: clamp(18px, 2.2vw, 28px);
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: var(--ritrova-orange);
+}
+
 .ritrova__go {
   display: inline-flex;
   align-self: flex-start;

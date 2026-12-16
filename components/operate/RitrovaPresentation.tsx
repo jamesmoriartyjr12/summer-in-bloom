@@ -496,9 +496,9 @@ function After() {
 function Materials() {
   return (
     <>
-      <Eyebrow>The engagement</Eyebrow>
-      <h1>{"What we'll do."}</h1>
-      <ul className="ritrova__list">
+      <Eyebrow>The technical ecosystem</Eyebrow>
+      <h1>Value in product execution</h1>
+      <ul className="ritrova__list ritrova__deliverables">
         <li>
           <span>Ritrova.io brand system</span>
           Built for agentic scale.
