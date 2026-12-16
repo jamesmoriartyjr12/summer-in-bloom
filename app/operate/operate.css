@@ -333,6 +333,7 @@
   --deliverable-pad: clamp(24px, 4vw, 48px);
   width: 100vw;
   margin: 32px 0 0 calc(50% - 50vw);
+  gap: 0;
   pointer-events: auto;
 }
 
@@ -353,7 +354,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
   transition:
     background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
