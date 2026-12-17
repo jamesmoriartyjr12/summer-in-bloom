@@ -405,8 +405,12 @@ function Position() {
       <Eyebrow>The position</Eyebrow>
       <h1>A superpower you turn on.</h1>
       <p>
-        Walk up, connect, and claim. The investor owns the outcome. The work can run in the
-        background. What they feel is a product that stays on.
+        A competitor says call us and we will do it. The customer never owns the outcome.
+        Ritrova is the tool they use themselves.
+      </p>
+      <p>
+        Walk up, connect, and claim. The work runs in the background. What they feel is the
+        arbitrage that stays on.
       </p>
     </>
   );
@@ -418,13 +422,10 @@ function Midas() {
       <Eyebrow>GlobeTax MIDAS</Eyebrow>
       <h1>The same recovery. A product you use.</h1>
       <p>
-        MIDAS recovers over-withheld tax through relief at source, quick refund, and reclaim.
-        Relationship managers and powers of attorney do the work, then a portal shows what came back.
+        The recovery methods are the same. The difference is a product the customer uses, so
+        the work feels like theirs.
       </p>
-      <p>
-        Ritrova is that recovery as something an investor turns on. Easier. Technologically forward.
-        For a savvy retail investor and an institution.
-      </p>
+      <p>They can see the process the whole way, from the claim to the money.</p>
     </>
   );
 }
@@ -437,11 +438,11 @@ function Audiences() {
       <ul className="ritrova__pair">
         <li>
           <span>Retail</span>
-          <p>What you get back, and how little you have to do.</p>
+          <p>Upload a document, click once, wait six months. The money is in their pocket.</p>
         </li>
         <li>
           <span>Institutional</span>
-          <p>A system that can hold large numbers, and that a firm can trust.</p>
+          <p>A system a firm can trust with large numbers. The windfall here is big.</p>
         </li>
       </ul>
     </>
@@ -454,8 +455,12 @@ function Start() {
       <Eyebrow>Starting</Eyebrow>
       <h1>Quick to start. Simple to connect.</h1>
       <p>
-        Onboarding finishes fast. It connects to the systems an investor already uses. The claim is
-        the action.
+        Put a windfall number in front of them immediately, even if it moves later. On average,
+        this much under management recovers this much.
+      </p>
+      <p>
+        A balance is not enough. The product needs about three years of ledger. Fidelity, Schwab,
+        and the others may need a direct path, or a statement the investor downloads.
       </p>
     </>
   );
@@ -466,7 +471,10 @@ function Windfall() {
     <>
       <Eyebrow>The first recovery</Eyebrow>
       <h1>The windfall wins them for life.</h1>
-      <p>What arrived. What it means. What happens next. This is the moment they leave it on.</p>
+      <p>
+        Find them one hundred thousand dollars. Then find them five hundred every quarter. Once
+        they leave it on, that is where the lifetime value pays for itself.
+      </p>
     </>
   );
 }
@@ -478,16 +486,16 @@ function After() {
       <h1>Then it stays on.</h1>
       <ul className="ritrova__list">
         <li>
-          <span>Delivery</span>
-          The money, returned.
+          <span>The text</span>
+          A monthly text. Dividends in, recovery expected. They never log in.
         </li>
         <li>
-          <span>The portfolio</span>
-          The ongoing work, connected.
+          <span>The path</span>
+          How long it takes, where the money goes, and whether it is a bank, a brokerage, or a check.
         </li>
         <li>
-          <span>Briefings</span>
-          Expected windfalls, in time to plan.
+          <span>The cash</span>
+          Reinvest it in the asset it came from, or move it to a 401(k) or an IRA.
         </li>
       </ul>
     </>
@@ -495,11 +503,11 @@ function After() {
 }
 
 const DELIVERABLES = [
-  ["Brand system", "Built for agentic scale."],
+  ["Brand system", "From nothing. Tokens, social to product."],
   ["Web ecosystem", "The gateway for institutions and retail."],
-  ["Simple and easy onboarding", "Connectors and hooks. The windfall, upfront."],
-  ["Headless and headed product", "Fluid, conversational, and ready to cross-sell."],
-  ["Lifecycle and comms", "Copilots across the whole lifecycle."],
+  ["Simple and easy onboarding", "More technology, less interface, faster."],
+  ["Headless and headed product", "A firm builds its own interface."],
+  ["Lifecycle and comms", "The copilot for people on autopilot."],
 ] as const;
 
 function Materials() {
