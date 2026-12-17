@@ -33,6 +33,14 @@ void main() {
 }
 `;
 
+const HOLD = 1.5;
+const SLOT = HOLD + 1;
+const OBJECTS = 5;
+
+function holdAt(page: number) {
+  return (page % OBJECTS) * SLOT + 0.45;
+}
+
 function easeTravel(t: number) {
   const [x1, y1, x2, y2] = headerTravel.ease;
   let u = t;
@@ -57,9 +65,10 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
   return shader;
 }
 
-export function RitrovaObject({ tone }: { tone: Tone }) {
+export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const showing = useRef<number | null>(null);
   const toneRef = useRef(tone);
   toneRef.current = tone;
 
@@ -140,17 +149,6 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
       if (running) frame = requestAnimationFrame(paint);
     };
 
-    if (reduce) {
-      const hold = () => {
-        video.pause();
-        video.currentTime = 0.6;
-      };
-      video.addEventListener("loadeddata", hold);
-      if (video.readyState >= 2) hold();
-    } else {
-      video.play().catch(() => {});
-    }
-
     frame = requestAnimationFrame(paint);
     return () => {
       running = false;
@@ -159,9 +157,83 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
     };
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cancel = false;
+
+    const park = (page: number) => {
+      const at = holdAt(page);
+      const place = () => {
+        if (cancel) return;
+        video.pause();
+        if (Math.abs(video.currentTime - at) > 0.05) video.currentTime = at;
+      };
+      if (video.readyState >= 2) place();
+      else video.addEventListener("loadeddata", place, { once: true });
+    };
+
+    const step = (from: number, arrive: () => void) => {
+      const start = (from % OBJECTS) * SLOT + HOLD;
+      const end = holdAt(index);
+      let armed = false;
+      let wrapped = false;
+      const begin = () => {
+        if (cancel) return;
+        armed = true;
+        video.play().catch(() => {});
+      };
+      video.pause();
+      video.addEventListener("seeked", begin, { once: true });
+      video.currentTime = start;
+      const watch = window.setInterval(() => {
+        if (cancel || !armed) return;
+        if (video.ended && start > end && !wrapped) {
+          wrapped = true;
+          armed = false;
+          video.addEventListener("seeked", begin, { once: true });
+          video.currentTime = 0;
+          return;
+        }
+        const time = video.currentTime;
+        const crossed = time >= end - 0.03 && (start < end || wrapped);
+        if (crossed) {
+          window.clearInterval(watch);
+          video.pause();
+          video.currentTime = end;
+          arrive();
+        }
+      }, 30);
+      return () => window.clearInterval(watch);
+    };
+
+    let stop = () => {};
+    const run = () => {
+      const from = showing.current;
+      if (reduce || from === null || from === index || index !== from + 1) {
+        park(index);
+        showing.current = index;
+        return;
+      }
+      stop = step(from, () => {
+        showing.current = index;
+      });
+    };
+
+    if (video.readyState >= 1) run();
+    else video.addEventListener("loadeddata", run, { once: true });
+
+    return () => {
+      cancel = true;
+      stop();
+      video.pause();
+    };
+  }, [index]);
+
   return (
     <div className="ritrova__object" aria-hidden="true">
-      <video ref={videoRef} src="/brand/ritrova-morph.mp4" muted loop playsInline autoPlay preload="auto" />
+      <video ref={videoRef} src="/brand/ritrova-morph.mp4" muted playsInline preload="auto" />
       <canvas ref={canvasRef} />
     </div>
   );
