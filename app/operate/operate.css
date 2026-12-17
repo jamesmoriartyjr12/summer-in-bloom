@@ -122,13 +122,14 @@
 
 .ritrova__story {
   position: relative;
+  z-index: 2;
   flex: 1;
   min-height: 0;
 }
 
 .ritrova__object {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   right: max(16px, 2vw);
   width: min(720px, 48vw, calc(100vh - 260px));
   aspect-ratio: 1;
@@ -145,8 +146,8 @@
 
 .ritrova__object video {
   position: absolute;
-  width: 8px;
-  height: 8px;
+  width: 100%;
+  height: 100%;
   opacity: 0;
   pointer-events: none;
 }
@@ -499,6 +500,7 @@
 .ritrova__nav {
   --index: 0;
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

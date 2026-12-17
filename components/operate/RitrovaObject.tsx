@@ -4,13 +4,8 @@ import { useEffect, useRef } from "react";
 
 type Tone = "paper" | "ink" | "orange";
 
-const DOT: Record<Tone, [number, number, number]> = {
-  paper: [250 / 255, 76 / 255, 31 / 255],
-  ink: [250 / 255, 246 / 255, 236 / 255],
-  orange: [250 / 255, 246 / 255, 236 / 255],
-};
-
 const PAPER: [number, number, number] = [249 / 255, 245 / 255, 235 / 255];
+const DOT: [number, number, number] = [250 / 255, 246 / 255, 236 / 255];
 
 const VERT = `
 attribute vec2 aPos;
@@ -26,44 +21,16 @@ precision mediump float;
 uniform sampler2D uTex;
 uniform vec3 uPaper;
 uniform vec3 uDot;
+uniform float uFlat;
 varying vec2 vUv;
 void main() {
   vec3 c = texture2D(uTex, vUv).rgb;
   float d = distance(c, uPaper);
-  float a = smoothstep(0.045, 0.16, d);
-  gl_FragColor = vec4(uDot * a, a);
+  float a = smoothstep(0.04, 0.15, d);
+  vec3 ink = mix(c, uDot, uFlat);
+  gl_FragColor = vec4(ink * a, a);
 }
 `;
-
-function cut(
-  gl: WebGLRenderingContext,
-  canvas: HTMLCanvasElement,
-  box: DOMRect,
-  scaleX: number,
-  scaleY: number,
-  rect: DOMRect,
-  padX: number,
-  padY: number,
-) {
-  let x = Math.floor((rect.left - padX - box.left) * scaleX);
-  const bottom = (rect.bottom + padY - box.top) * scaleY;
-  let y = Math.floor(canvas.height - bottom);
-  let w = Math.ceil((rect.right + padX - box.left) * scaleX) - x;
-  let h = Math.ceil(bottom - (rect.top - padY - box.top) * scaleY);
-  if (x < 0) {
-    w += x;
-    x = 0;
-  }
-  if (y < 0) {
-    h += y;
-    y = 0;
-  }
-  if (x + w > canvas.width) w = canvas.width - x;
-  if (y + h > canvas.height) h = canvas.height - y;
-  if (w < 1 || h < 1) return;
-  gl.scissor(x, y, w, h);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-}
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
@@ -87,7 +54,6 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
     const canvas = canvasRef.current;
     const video = videoRef.current;
     if (!canvas || !video) return;
-
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true });
     if (!gl) return;
     const vert = compile(gl, gl.VERTEX_SHADER, VERT);
@@ -108,9 +74,10 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
     gl.enableVertexAttribArray(pos);
     gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
 
-    const paper = gl.getUniformLocation(program, "uPaper");
+    gl.uniform3f(gl.getUniformLocation(program, "uPaper"), PAPER[0], PAPER[1], PAPER[2]);
     const dot = gl.getUniformLocation(program, "uDot");
-    gl.uniform3f(paper, PAPER[0], PAPER[1], PAPER[2]);
+    const flat = gl.getUniformLocation(program, "uFlat");
+    gl.uniform3f(dot, DOT[0], DOT[1], DOT[2]);
 
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -118,7 +85,6 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
 
     let frame = 0;
     let running = true;
@@ -135,30 +101,12 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
         canvas.height = H;
         gl.viewport(0, 0, W, H);
       }
-      const color = DOT[toneRef.current];
-      gl.uniform3f(dot, color[0], color[1], color[2]);
+      gl.uniform1f(flat, toneRef.current === "orange" ? 1 : 0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-      gl.disable(gl.SCISSOR_TEST);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-      const box = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / box.width;
-      const scaleY = canvas.height / box.height;
-      gl.enable(gl.SCISSOR_TEST);
-      const holes = document.querySelectorAll(
-        ".ritrova__stage h1, .ritrova__stage > p, .ritrova__deliverable-name, .ritrova__deliverable-note",
-      );
-      holes.forEach((node) => {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        cut(gl, canvas, box, scaleX, scaleY, range.getBoundingClientRect(), 12, 4);
-      });
-      const nav = document.querySelector(".ritrova__nav")?.getBoundingClientRect();
-      if (nav) cut(gl, canvas, box, scaleX, scaleY, nav, 16, 12);
-      gl.disable(gl.SCISSOR_TEST);
     };
 
     const draw = () => {
@@ -167,24 +115,20 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
       frame = requestAnimationFrame(draw);
     };
 
-    const start = () => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) {
-        video.pause();
-        video.currentTime = 0.6;
-      } else {
-        video.play().catch(() => {});
-      }
-      frame = requestAnimationFrame(draw);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hold = () => {
+      video.pause();
+      video.currentTime = 0.6;
     };
-
-    video.addEventListener("loadeddata", start);
-    if (video.readyState >= 2) start();
-
+    if (reduce) {
+      video.addEventListener("loadeddata", hold);
+      if (video.readyState >= 2) hold();
+    }
+    frame = requestAnimationFrame(draw);
     return () => {
       running = false;
       cancelAnimationFrame(frame);
-      video.removeEventListener("loadeddata", start);
+      video.removeEventListener("loadeddata", hold);
     };
   }, []);
 
