@@ -340,7 +340,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
               </motion.div>
             </AnimatePresence>
           </div>
-          <RitrovaObject index={index} tone={slide.tone} />
+          <RitrovaObject tone={slide.tone} />
           <nav
             className="ritrova__nav"
             aria-label="Pages"
