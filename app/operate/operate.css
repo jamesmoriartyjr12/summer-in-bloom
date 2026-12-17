@@ -126,6 +126,69 @@
   min-height: 0;
 }
 
+.ritrova__city {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 228px;
+  width: min(300px, 24vw);
+  height: min(360px, 46vh);
+  pointer-events: none;
+}
+
+.ritrova__city-piece {
+  position: absolute;
+  bottom: 0;
+  background: var(--ritrova-orange);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: bottom center;
+  mask-position: bottom center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  clip-path: inset(calc((1 - var(--reveal, 0)) * 100%) 0 0 0);
+  transition:
+    clip-path var(--ritrova-travel) var(--ritrova-ease),
+    background-color var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.ritrova__city--ink .ritrova__city-piece,
+.ritrova__city--orange .ritrova__city-piece {
+  background: var(--ritrova-paper);
+}
+
+.ritrova__city-bridge {
+  left: 0;
+  width: 100%;
+  height: 46%;
+  -webkit-mask-image: url("/brand/ritrova-bridge.png");
+  mask-image: url("/brand/ritrova-bridge.png");
+}
+
+.ritrova__city-tower {
+  left: 6%;
+  z-index: 1;
+  width: 30%;
+  height: 84%;
+  -webkit-mask-image: url("/brand/ritrova-tower.png");
+  mask-image: url("/brand/ritrova-tower.png");
+}
+
+.ritrova__city-empire {
+  right: 2%;
+  z-index: 1;
+  width: 28%;
+  height: 100%;
+  -webkit-mask-image: url("/brand/ritrova-empire.png");
+  mask-image: url("/brand/ritrova-empire.png");
+}
+
+@media (max-width: 980px) {
+  .ritrova__city {
+    display: none;
+  }
+}
+
 .ritrova__page {
   position: absolute;
   inset: 0;
@@ -197,8 +260,10 @@
     transform: translateY(-100%);
   }
 
-  .ritrova__sheet {
+  .ritrova__sheet,
+  .ritrova__city-piece {
     transform: none;
+    transition: none;
   }
 }
 

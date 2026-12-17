@@ -14,6 +14,19 @@ const TRAVEL = 16;
 
 type Tone = "paper" | "ink" | "orange";
 
+/** How much of each Bloom Object is standing, from the ground, on each page. */
+const CITY: { tower: number; empire: number; bridge: number }[] = [
+  { tower: 0.42, empire: 0, bridge: 0 },
+  { tower: 1, empire: 0, bridge: 0 },
+  { tower: 1, empire: 0.62, bridge: 0 },
+  { tower: 1, empire: 1, bridge: 0 },
+  { tower: 1, empire: 1, bridge: 0.5 },
+  { tower: 1, empire: 1, bridge: 1 },
+  { tower: 1, empire: 1, bridge: 1 },
+  { tower: 1, empire: 1, bridge: 1 },
+  { tower: 1, empire: 1, bridge: 1 },
+];
+
 const SLIDES: { id: string; tone: Tone; label: string }[] = [
   { id: "line", tone: "orange", label: "Ritrova" },
   { id: "position", tone: "paper", label: "Positioning" },
@@ -339,6 +352,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
               </motion.div>
             </AnimatePresence>
           </div>
+          <City index={index} tone={slide.tone} />
           <nav
             className="ritrova__nav"
             aria-label="Pages"
@@ -370,6 +384,17 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
         </div>
       </div>
     </section>
+  );
+}
+
+function City({ index, tone }: { index: number; tone: Tone }) {
+  const step = CITY[index];
+  return (
+    <div className={`ritrova__city ritrova__city--${tone}`} aria-hidden="true">
+      <span className="ritrova__city-piece ritrova__city-bridge" style={{ "--reveal": step.bridge } as CSSProperties} />
+      <span className="ritrova__city-piece ritrova__city-tower" style={{ "--reveal": step.tower } as CSSProperties} />
+      <span className="ritrova__city-piece ritrova__city-empire" style={{ "--reveal": step.empire } as CSSProperties} />
+    </div>
   );
 }
 
