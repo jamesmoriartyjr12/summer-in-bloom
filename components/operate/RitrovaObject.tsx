@@ -5,171 +5,192 @@ import { useEffect, useRef } from "react";
 type Tone = "paper" | "ink" | "orange";
 
 const DOT: Record<Tone, [number, number, number]> = {
-  paper: [0xfa, 0x4c, 0x1f],
-  ink: [0xfa, 0xf6, 0xec],
-  orange: [0xfa, 0xf6, 0xec],
+  paper: [250 / 255, 76 / 255, 31 / 255],
+  ink: [250 / 255, 246 / 255, 236 / 255],
+  orange: [250 / 255, 246 / 255, 236 / 255],
 };
 
-const LIGHT = { x: -0.15, y: 0.9, z: 0.4 };
+const PAPER: [number, number, number] = [249 / 255, 245 / 255, 235 / 255];
 
-function ease(t: number) {
-  return 1 - (1 - t) ** 3;
+const VERT = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+  vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`;
+
+const FRAG = `
+precision mediump float;
+uniform sampler2D uTex;
+uniform vec3 uPaper;
+uniform vec3 uDot;
+varying vec2 vUv;
+void main() {
+  vec3 c = texture2D(uTex, vUv).rgb;
+  float d = distance(c, uPaper);
+  float a = smoothstep(0.045, 0.16, d);
+  gl_FragColor = vec4(uDot * a, a);
+}
+`;
+
+function cut(
+  gl: WebGLRenderingContext,
+  canvas: HTMLCanvasElement,
+  box: DOMRect,
+  scaleX: number,
+  scaleY: number,
+  rect: DOMRect,
+  padX: number,
+  padY: number,
+) {
+  let x = Math.floor((rect.left - padX - box.left) * scaleX);
+  const bottom = (rect.bottom + padY - box.top) * scaleY;
+  let y = Math.floor(canvas.height - bottom);
+  let w = Math.ceil((rect.right + padX - box.left) * scaleX) - x;
+  let h = Math.ceil(bottom - (rect.top - padY - box.top) * scaleY);
+  if (x < 0) {
+    w += x;
+    x = 0;
+  }
+  if (y < 0) {
+    h += y;
+    y = 0;
+  }
+  if (x + w > canvas.width) w = canvas.width - x;
+  if (y + h > canvas.height) h = canvas.height - y;
+  if (w < 1 || h < 1) return;
+  gl.scissor(x, y, w, h);
+  gl.clear(gl.COLOR_BUFFER_BIT);
 }
 
-export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
+function compile(gl: WebGLRenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+export function RitrovaObject({ tone }: { tone: Tone }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pointsRef = useRef<Float32Array | null>(null);
-  const progressRef = useRef(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const toneRef = useRef(tone);
   toneRef.current = tone;
 
-  const paint = useRef<(progress: number) => void>(() => {});
-  paint.current = (progress: number) => {
-    const canvas = canvasRef.current;
-    const pts = pointsRef.current;
-    if (!canvas || !pts) return;
-    const cssW = canvas.clientWidth;
-    const cssH = canvas.clientHeight;
-    if (cssW < 2 || cssH < 2) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.round(cssW * dpr);
-    const H = Math.round(cssH * dpr);
-    if (canvas.width !== W || canvas.height !== H) {
-      canvas.width = W;
-      canvas.height = H;
-    }
-    const cell = Math.max(2, Math.round(3 * dpr));
-    const cols = Math.ceil(W / cell);
-    const rows = Math.ceil(H / cell);
-    const depth = new Float32Array(cols * rows).fill(1e9);
-    const shade = new Float32Array(cols * rows);
-    const lookX = -0.2 + progress * 0.08;
-    const lookY = 0.05 - progress * 0.02;
-    const yaw = 0.48 - progress * 0.16;
-    const frame = 0.58 + progress * 0.32;
-    const fx = Math.sin(yaw);
-    const fz = Math.cos(yaw);
-    const fl = Math.hypot(fx, fz) || 1;
-    const f = { x: fx / fl, y: 0, z: fz / fl };
-    const right = { x: f.z, y: 0, z: -f.x };
-    const eye = { x: lookX - f.x * 3, y: lookY, z: -f.z * 3 };
-    const box = canvas.getBoundingClientRect();
-    const scaleX = box.width / W;
-    const scaleY = box.height / H;
-    const blocks = [...document.querySelectorAll(".ritrova__stage h1, .ritrova__stage > p, .ritrova__deliverable-note")].map((node) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const bounds = range.getBoundingClientRect();
-      return { left: bounds.left - 16, right: bounds.right + 20, top: bounds.top - 6, bottom: bounds.bottom + 6 };
-    });
-    const nav = document.querySelector(".ritrova__nav")?.getBoundingClientRect();
-    const count = pts.length / 6;
-    for (let i = 0; i < count; i++) {
-      const x = pts[i * 6];
-      const y = pts[i * 6 + 1];
-      const z = pts[i * 6 + 2];
-      const dx = x - lookX;
-      const dy = y - lookY;
-      const cx = dx * right.x + z * right.z;
-      const cy = dy;
-      const cz = (x - eye.x) * f.x + (y - eye.y) * f.y + (z - eye.z) * f.z;
-      const sx = W * (0.86 + cx / frame);
-      const sy = H * (0.34 - cy / frame);
-      if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
-      const pageX = box.left + sx * scaleX;
-      const pageY = box.top + sy * scaleY;
-      if (blocks.some((block) => pageX >= block.left && pageX <= block.right && pageY >= block.top && pageY <= block.bottom)) continue;
-      if (nav && pageX > nav.left - 12 && pageY > nav.top - 12) continue;
-      const nx = pts[i * 6 + 3];
-      const ny = pts[i * 6 + 4];
-      const nz = pts[i * 6 + 5];
-      const lambert = Math.max(0, nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z);
-      const col = Math.floor(sx / cell);
-      const row = Math.floor(sy / cell);
-      const k = row * cols + col;
-      if (cz < depth[k]) {
-        depth[k] = cz;
-        shade[k] = 0.45 + 0.55 * lambert;
-      }
-    }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const image = ctx.createImageData(W, H);
-    const data = image.data;
-    const [cr, cg, cb] = DOT[toneRef.current];
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const k = row * cols + col;
-        if (depth[k] > 1e8) continue;
-        const sh = shade[k];
-        const size = sh > 0.8 ? cell : sh > 0.58 ? Math.max(1, cell - 1) : Math.max(1, cell - 2);
-        const ox = col * cell + ((cell - size) >> 1);
-        const oy = row * cell + ((cell - size) >> 1);
-        for (let yy = 0; yy < size; yy++) {
-          const y = oy + yy;
-          if (y < 0 || y >= H) continue;
-          for (let xx = 0; xx < size; xx++) {
-            const x = ox + xx;
-            if (x < 0 || x >= W) continue;
-            const o = (y * W + x) * 4;
-            data[o] = cr;
-            data[o + 1] = cg;
-            data[o + 2] = cb;
-            data[o + 3] = 255;
-          }
-        }
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-  };
-
-  useEffect(() => {
-    let dead = false;
-    fetch("/brand/ritrova-span.bin")
-      .then((response) => response.arrayBuffer())
-      .then((buffer) => {
-        if (dead) return;
-        pointsRef.current = new Float32Array(buffer);
-        paint.current(progressRef.current);
-      })
-      .catch(() => {});
-    return () => {
-      dead = true;
-    };
-  }, []);
-
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const observer = new ResizeObserver(() => paint.current(progressRef.current));
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, []);
+    const video = videoRef.current;
+    if (!canvas || !video) return;
 
-  useEffect(() => {
-    const to = index / 8;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      progressRef.current = to;
-      paint.current(to);
-      return;
-    }
-    const from = progressRef.current;
-    const start = performance.now();
+    const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true });
+    if (!gl) return;
+    const vert = compile(gl, gl.VERTEX_SHADER, VERT);
+    const frag = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+    if (!vert || !frag) return;
+    const program = gl.createProgram();
+    if (!program) return;
+    gl.attachShader(program, vert);
+    gl.attachShader(program, frag);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const pos = gl.getAttribLocation(program, "aPos");
+    gl.enableVertexAttribArray(pos);
+    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+    const paper = gl.getUniformLocation(program, "uPaper");
+    const dot = gl.getUniformLocation(program, "uDot");
+    gl.uniform3f(paper, PAPER[0], PAPER[1], PAPER[2]);
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+
     let frame = 0;
-    const step = (now: number) => {
-      const u = Math.min(1, (now - start) / 650);
-      const t = from + (to - from) * ease(u);
-      progressRef.current = t;
-      paint.current(t);
-      if (u < 1) frame = requestAnimationFrame(step);
+    let running = true;
+
+    const paint = () => {
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      if (cssW < 2 || cssH < 2 || video.readyState < 2) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = Math.round(cssW * dpr);
+      const H = Math.round(cssH * dpr);
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W;
+        canvas.height = H;
+        gl.viewport(0, 0, W, H);
+      }
+      const color = DOT[toneRef.current];
+      gl.uniform3f(dot, color[0], color[1], color[2]);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      const box = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / box.width;
+      const scaleY = canvas.height / box.height;
+      gl.enable(gl.SCISSOR_TEST);
+      const holes = document.querySelectorAll(
+        ".ritrova__stage h1, .ritrova__stage > p, .ritrova__deliverable-name, .ritrova__deliverable-note",
+      );
+      holes.forEach((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        cut(gl, canvas, box, scaleX, scaleY, range.getBoundingClientRect(), 12, 4);
+      });
+      const nav = document.querySelector(".ritrova__nav")?.getBoundingClientRect();
+      if (nav) cut(gl, canvas, box, scaleX, scaleY, nav, 16, 12);
+      gl.disable(gl.SCISSOR_TEST);
     };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [index, tone]);
+
+    const draw = () => {
+      if (!running) return;
+      paint();
+      frame = requestAnimationFrame(draw);
+    };
+
+    const start = () => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) {
+        video.pause();
+        video.currentTime = 0.6;
+      } else {
+        video.play().catch(() => {});
+      }
+      frame = requestAnimationFrame(draw);
+    };
+
+    video.addEventListener("loadeddata", start);
+    if (video.readyState >= 2) start();
+
+    return () => {
+      running = false;
+      cancelAnimationFrame(frame);
+      video.removeEventListener("loadeddata", start);
+    };
+  }, []);
 
   return (
     <div className="ritrova__object" aria-hidden="true">
+      <video ref={videoRef} src="/brand/ritrova-morph.mp4" muted loop playsInline autoPlay preload="auto" />
       <canvas ref={canvasRef} />
     </div>
   );
