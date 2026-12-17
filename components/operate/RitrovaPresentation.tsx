@@ -420,7 +420,10 @@ function Midas() {
   return (
     <>
       <Eyebrow>GlobeTax MIDAS</Eyebrow>
-      <h1>The same recovery. A product you use.</h1>
+      <h1>
+        The same recovery.
+        <br />A product you use.
+      </h1>
       <p>
         The recovery methods are the same. The difference is a product the customer uses, so
         the work feels like theirs.
