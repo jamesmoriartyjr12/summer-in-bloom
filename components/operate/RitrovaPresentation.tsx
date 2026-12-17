@@ -403,7 +403,11 @@ function Position() {
   return (
     <>
       <Eyebrow>The position</Eyebrow>
-      <h1>A superpower you turn on.</h1>
+      <h1>
+        A superpower
+        <br />
+        Investors can own.
+      </h1>
       <p>
         A competitor says call us and we will do it. The customer never owns the outcome.
         Ritrova is the tool they use themselves.
