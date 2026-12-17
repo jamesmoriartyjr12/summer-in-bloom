@@ -43,37 +43,46 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
     const rows = Math.ceil(H / cell);
     const depth = new Float32Array(cols * rows).fill(1e9);
     const shade = new Float32Array(cols * rows);
-    const yaw = 0.02 + progress * 0.22;
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
-    const eye = { x: Math.sin(yaw) * 3, y: 0.06, z: Math.cos(yaw) * 3 };
-    const fLen = Math.hypot(eye.x, 0.06, eye.z) || 1;
-    const f = { x: -eye.x / fLen, y: -0.06 / fLen, z: -eye.z / fLen };
-    const rLen = Math.hypot(f.z, f.x) || 1;
-    const right = { x: f.z / rLen, y: 0, z: -f.x / rLen };
-    const up = {
-      x: right.y * f.z - right.z * f.y,
-      y: right.z * f.x - right.x * f.z,
-      z: right.x * f.y - right.y * f.x,
-    };
-    const scale = Math.min((W * 0.92) / 1.52, (H * 0.9) / 0.78);
+    const lookX = -0.2 + progress * 0.08;
+    const lookY = 0.05 - progress * 0.02;
+    const yaw = 0.48 - progress * 0.16;
+    const frame = 0.58 + progress * 0.32;
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const fl = Math.hypot(fx, fz) || 1;
+    const f = { x: fx / fl, y: 0, z: fz / fl };
+    const right = { x: f.z, y: 0, z: -f.x };
+    const eye = { x: lookX - f.x * 3, y: lookY, z: -f.z * 3 };
+    const box = canvas.getBoundingClientRect();
+    const scaleX = box.width / W;
+    const scaleY = box.height / H;
+    const blocks = [...document.querySelectorAll(".ritrova__stage h1, .ritrova__stage > p, .ritrova__deliverable-note")].map((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const bounds = range.getBoundingClientRect();
+      return { left: bounds.left - 16, right: bounds.right + 20, top: bounds.top - 6, bottom: bounds.bottom + 6 };
+    });
+    const nav = document.querySelector(".ritrova__nav")?.getBoundingClientRect();
     const count = pts.length / 6;
     for (let i = 0; i < count; i++) {
       const x = pts[i * 6];
       const y = pts[i * 6 + 1];
       const z = pts[i * 6 + 2];
-      const yy = y;
-      const xr = x * c + z * s;
-      const zr = -x * s + z * c;
-      const cx = xr * right.x + yy * right.y + zr * right.z;
-      const cy = xr * up.x + yy * up.y + zr * up.z;
-      const cz = (xr - eye.x) * f.x + (yy - eye.y) * f.y + (zr - eye.z) * f.z;
-      const sx = W * 0.5 + cx * scale;
-      const sy = H * 0.58 - cy * scale;
+      const dx = x - lookX;
+      const dy = y - lookY;
+      const cx = dx * right.x + z * right.z;
+      const cy = dy;
+      const cz = (x - eye.x) * f.x + (y - eye.y) * f.y + (z - eye.z) * f.z;
+      const sx = W * (0.86 + cx / frame);
+      const sy = H * (0.34 - cy / frame);
       if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
-      const nx = pts[i * 6 + 3] * c + pts[i * 6 + 5] * s;
+      const pageX = box.left + sx * scaleX;
+      const pageY = box.top + sy * scaleY;
+      if (blocks.some((block) => pageX >= block.left && pageX <= block.right && pageY >= block.top && pageY <= block.bottom)) continue;
+      if (nav && pageX > nav.left - 12 && pageY > nav.top - 12) continue;
+      const nx = pts[i * 6 + 3];
       const ny = pts[i * 6 + 4];
-      const nz = -pts[i * 6 + 3] * s + pts[i * 6 + 5] * c;
+      const nz = pts[i * 6 + 5];
       const lambert = Math.max(0, nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z);
       const col = Math.floor(sx / cell);
       const row = Math.floor(sy / cell);

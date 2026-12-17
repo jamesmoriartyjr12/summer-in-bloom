@@ -129,10 +129,10 @@
 .ritrova__object {
   position: absolute;
   z-index: 2;
-  top: 52px;
-  right: 120px;
-  width: min(500px, 42vw);
-  height: 176px;
+  top: 64px;
+  right: 0;
+  bottom: 220px;
+  width: min(760px, 52vw);
   pointer-events: none;
 }
 
