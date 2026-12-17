@@ -11,6 +11,7 @@ const DOT: [number, number, number] = [250 / 255, 246 / 255, 236 / 255];
 const HOLD = 1.5;
 const SLOT = HOLD + 1;
 const OBJECTS = 5;
+const SPIN = 0.6;
 
 const VERT = `
 attribute vec2 aPos;
@@ -69,6 +70,7 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const showing = useRef<number | null>(null);
+  const spinRef = useRef({ angle: 0, live: true });
   const toneRef = useRef(tone);
   toneRef.current = tone;
 
@@ -115,8 +117,14 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
     let flatFrom = flatNow;
     let flatTo = flatNow;
     let flatStart = performance.now();
+    let spunAt = performance.now();
 
     const paint = () => {
+      const now = performance.now();
+      const spin = spinRef.current;
+      if (!reduce && spin.live) spin.angle += ((now - spunAt) / 1000) * SPIN;
+      spunAt = now;
+      canvas.style.transform = reduce ? "" : `rotate(${spin.angle}rad)`;
       const cssW = canvas.clientWidth;
       const cssH = canvas.clientHeight;
       if (cssW > 2 && cssH > 2 && video.readyState >= 2) {
@@ -164,12 +172,21 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let cancel = false;
 
+    const aim = (at: number) => {
+      const delta = at - video.currentTime;
+      if (Math.abs(delta) > 0.04) {
+        spinRef.current.angle -= delta * SPIN;
+        video.currentTime = at;
+      }
+      spinRef.current.live = true;
+      video.pause();
+    };
+
     const park = (page: number) => {
       const at = holdAt(page);
       const place = () => {
         if (cancel) return;
-        video.pause();
-        if (Math.abs(video.currentTime - at) > 0.05) video.currentTime = at;
+        aim(at);
       };
       if (video.readyState >= 2) place();
       else video.addEventListener("loadeddata", place, { once: true });
@@ -178,6 +195,8 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
     const step = (from: number, arrive: () => void) => {
       const start = (from % OBJECTS) * SLOT + HOLD;
       const end = holdAt(index);
+      spinRef.current.angle -= (start - video.currentTime) * SPIN;
+      spinRef.current.live = false;
       let armed = false;
       let wrapped = false;
       const begin = () => {
@@ -193,6 +212,7 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
         if (video.ended && start > end && !wrapped) {
           wrapped = true;
           armed = false;
+          spinRef.current.angle -= (0 - video.currentTime) * SPIN;
           video.addEventListener("seeked", begin, { once: true });
           video.currentTime = 0;
           return;
@@ -203,6 +223,7 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
           window.clearInterval(watch);
           video.pause();
           video.currentTime = end;
+          spinRef.current.live = true;
           arrive();
         }
       }, 30);
