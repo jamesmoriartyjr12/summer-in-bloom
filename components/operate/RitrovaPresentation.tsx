@@ -460,7 +460,11 @@ function Start() {
   return (
     <>
       <Eyebrow>Starting</Eyebrow>
-      <h1>Quick to start. Simple to connect.</h1>
+      <h1>
+        Quick to start.
+        <br />
+        Simple to connect.
+      </h1>
       <p>
         Put a windfall number in front of them immediately, even if it moves later. On average,
         this much under management recovers this much.
