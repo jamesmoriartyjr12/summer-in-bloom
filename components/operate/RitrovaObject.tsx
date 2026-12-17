@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { headerTravel } from "@/lib/motion";
 
 type Tone = "paper" | "ink" | "orange";
 
 const PAPER: [number, number, number] = [249 / 255, 245 / 255, 235 / 255];
 const DOT: [number, number, number] = [250 / 255, 246 / 255, 236 / 255];
+
+const HOLD = 1.5;
+const SLOT = HOLD + 1;
+const OBJECTS = 5;
 
 const VERT = `
 attribute vec2 aPos;
@@ -32,6 +37,22 @@ void main() {
 }
 `;
 
+function holdAt(page: number) {
+  return (page % OBJECTS) * SLOT + 0.45;
+}
+
+function easeTravel(t: number) {
+  const [x1, y1, x2, y2] = headerTravel.ease;
+  let u = t;
+  for (let i = 0; i < 6; i++) {
+    const x = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u;
+    const dx = 3 * (1 - u) * (1 - u) * x1 + 6 * (1 - u) * u * (x2 - x1) + 3 * u * u * (1 - x2);
+    if (Math.abs(dx) < 1e-5) break;
+    u = Math.min(1, Math.max(0, u - (x - t) / dx));
+  }
+  return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
+}
+
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
   if (!shader) return null;
@@ -44,9 +65,10 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
   return shader;
 }
 
-export function RitrovaObject({ tone }: { tone: Tone }) {
+export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const showing = useRef<number | null>(null);
   const toneRef = useRef(tone);
   toneRef.current = tone;
 
@@ -86,55 +108,133 @@ export function RitrovaObject({ tone }: { tone: Tone }) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let running = true;
+    let flatNow = toneRef.current === "paper" ? 0 : 1;
+    let flatFrom = flatNow;
+    let flatTo = flatNow;
+    let flatStart = performance.now();
 
     const paint = () => {
       const cssW = canvas.clientWidth;
       const cssH = canvas.clientHeight;
-      if (cssW < 2 || cssH < 2 || video.readyState < 2) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const W = Math.round(cssW * dpr);
-      const H = Math.round(cssH * dpr);
-      if (canvas.width !== W || canvas.height !== H) {
-        canvas.width = W;
-        canvas.height = H;
-        gl.viewport(0, 0, W, H);
+      if (cssW > 2 && cssH > 2 && video.readyState >= 2) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const W = Math.round(cssW * dpr);
+        const H = Math.round(cssH * dpr);
+        if (canvas.width !== W || canvas.height !== H) {
+          canvas.width = W;
+          canvas.height = H;
+          gl.viewport(0, 0, W, H);
+        }
+        const want = toneRef.current === "paper" ? 0 : 1;
+        if (want !== flatTo) {
+          flatFrom = flatNow;
+          flatTo = want;
+          flatStart = performance.now();
+        }
+        if (reduce) {
+          flatNow = want;
+        } else {
+          const u = Math.min(1, (performance.now() - flatStart) / (headerTravel.duration * 1000));
+          flatNow = flatFrom + (flatTo - flatFrom) * easeTravel(u);
+        }
+        gl.uniform1f(flat, flatNow);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      gl.uniform1f(flat, toneRef.current === "orange" ? 1 : 0);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (running) frame = requestAnimationFrame(paint);
     };
 
-    const draw = () => {
-      if (!running) return;
-      paint();
-      frame = requestAnimationFrame(draw);
-    };
-
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const hold = () => {
-      video.pause();
-      video.currentTime = 0.6;
-    };
-    if (reduce) {
-      video.addEventListener("loadeddata", hold);
-      if (video.readyState >= 2) hold();
-    }
-    frame = requestAnimationFrame(draw);
+    frame = requestAnimationFrame(paint);
     return () => {
       running = false;
       cancelAnimationFrame(frame);
-      video.removeEventListener("loadeddata", hold);
+      video.pause();
     };
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cancel = false;
+
+    const park = (page: number) => {
+      const at = holdAt(page);
+      const place = () => {
+        if (cancel) return;
+        video.pause();
+        if (Math.abs(video.currentTime - at) > 0.05) video.currentTime = at;
+      };
+      if (video.readyState >= 2) place();
+      else video.addEventListener("loadeddata", place, { once: true });
+    };
+
+    const step = (from: number, arrive: () => void) => {
+      const start = (from % OBJECTS) * SLOT + HOLD;
+      const end = holdAt(index);
+      let armed = false;
+      let wrapped = false;
+      const begin = () => {
+        if (cancel) return;
+        armed = true;
+        video.play().catch(() => {});
+      };
+      video.pause();
+      video.addEventListener("seeked", begin, { once: true });
+      video.currentTime = start;
+      const watch = window.setInterval(() => {
+        if (cancel || !armed) return;
+        if (video.ended && start > end && !wrapped) {
+          wrapped = true;
+          armed = false;
+          video.addEventListener("seeked", begin, { once: true });
+          video.currentTime = 0;
+          return;
+        }
+        const time = video.currentTime;
+        const crossed = time >= end - 0.03 && (start < end || wrapped);
+        if (crossed) {
+          window.clearInterval(watch);
+          video.pause();
+          video.currentTime = end;
+          arrive();
+        }
+      }, 30);
+      return () => window.clearInterval(watch);
+    };
+
+    let stop = () => {};
+    const run = () => {
+      const from = showing.current;
+      if (reduce || from === null || from === index || index !== from + 1) {
+        park(index);
+        showing.current = index;
+        return;
+      }
+      stop = step(from, () => {
+        showing.current = index;
+      });
+    };
+
+    if (video.readyState >= 1) run();
+    else video.addEventListener("loadeddata", run, { once: true });
+
+    return () => {
+      cancel = true;
+      stop();
+      video.pause();
+    };
+  }, [index]);
+
   return (
     <div className="ritrova__object" aria-hidden="true">
-      <video ref={videoRef} src="/brand/ritrova-morph.mp4" muted loop playsInline autoPlay preload="auto" />
+      <video ref={videoRef} src="/brand/ritrova-morph.mp4" muted playsInline preload="auto" />
       <canvas ref={canvasRef} />
     </div>
   );
