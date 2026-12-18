@@ -443,7 +443,11 @@ function Audiences() {
   return (
     <>
       <Eyebrow>Who it is for</Eyebrow>
-      <h1>One product. Two ways in.</h1>
+      <h1>
+        One product.
+        <br />
+        Two ways in.
+      </h1>
       <ul className="ritrova__pair">
         <li>
           <span>Retail</span>
