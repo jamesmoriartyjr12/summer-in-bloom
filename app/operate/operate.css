@@ -370,8 +370,8 @@
 
 .ritrova__list li {
   display: grid;
-  grid-template-columns: minmax(14rem, 20rem) 1fr;
-  gap: 16px;
+  grid-template-columns: max-content minmax(0, 26rem);
+  column-gap: 2.5rem;
   align-items: baseline;
   padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
