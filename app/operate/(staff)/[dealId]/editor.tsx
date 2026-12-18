@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowUp, Check, ChevronDown, ExternalLink, Link2, Lock, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, ExternalLink, Link2, Lock, Plus, Presentation, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -71,7 +71,7 @@ import { createDealAction, lookupLinkedInAction, saveDealAction } from "@/app/op
 import { HEADER_ACTIONS_ID } from "../shell";
 import { isBuiltPresentationKey } from "@/content/presentations/keys";
 import { OPERATE_SERVICES } from "@/content/operate-services";
-import { storedPresentationKey } from "@/lib/operate/presentation";
+import { presentationToOpen, storedPresentationKey } from "@/lib/operate/presentation";
 import { approvedService, serviceDescription } from "@/lib/operate/services";
 
 // A deal with an empty id and token has not been saved yet.
@@ -666,6 +666,7 @@ export function Editor({ deal }: { deal: EditorDeal }) {
   const floor = floorCents(fields);
   const dirty = JSON.stringify([fields, blocks]) !== saved;
   const link = `${origin}/operate/d/${deal.token}`;
+  const presentationKey = presentationToOpen(fields.presentationKey);
 
   function patch(next: Partial<Fields>) {
     setFields((current) => ({ ...current, ...next }));
@@ -1062,6 +1063,14 @@ export function Editor({ deal }: { deal: EditorDeal }) {
             </span>
           ) : null}
           <div className="flex items-center gap-2">
+            {presentationKey ? (
+              <Button asChild variant="outline" size="sm">
+                <a href={`/operate/d/${presentationKey}`} target="_blank" rel="noreferrer">
+                  <Presentation aria-hidden="true" className="size-4" />
+                  Presentation
+                </a>
+              </Button>
+            ) : null}
             {isNew ? null : (
               <>
                 <Button

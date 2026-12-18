@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LogOut } from "lucide-react";
+import { LayoutDashboard, LogOut, Presentation } from "lucide-react";
+import { BUILT_PRESENTATION_KEYS } from "@/content/presentations/keys";
 import { signOutAction } from "@/app/operate/actions";
 import { contactFullName } from "@/lib/operate/linkedin";
 import {
@@ -37,6 +38,12 @@ const railItem =
   "h-10 rounded-none border-l-2 border-transparent px-3 text-[14px] text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground data-[active=true]:border-orange data-[active=true]:bg-sidebar-accent data-[active=true]:font-normal data-[active=true]:text-orange";
 
 const railLabel = "operate-label h-auto px-3 pb-3 pt-6 text-sidebar-foreground/50";
+
+function presentationName(key: string): string {
+  return key.replace(/(^|-)([a-z])/g, (_match, boundary: string, letter: string) => {
+    return `${boundary === "-" ? " " : ""}${letter.toUpperCase()}`;
+  });
+}
 
 function Wordmark() {
   return (
@@ -90,6 +97,22 @@ export function OperateShell({
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+
+          <SidebarGroup className="p-0 px-2">
+            <SidebarGroupLabel className={railLabel}>Presentations</SidebarGroupLabel>
+            <SidebarMenu>
+              {BUILT_PRESENTATION_KEYS.map((key) => (
+                <SidebarMenuItem key={key}>
+                  <SidebarMenuButton asChild className={railItem}>
+                    <a href={`/operate/d/${key}`}>
+                      <Presentation aria-hidden="true" />
+                      <span>{presentationName(key)}</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroup>
 

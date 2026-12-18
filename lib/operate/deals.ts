@@ -35,7 +35,7 @@ import {
   type ValuationBasis,
 } from "./equity";
 import { baseRates, deals, packages } from "./schema";
-import { storedPresentationKey } from "./presentation";
+import { presentationToOpen, storedPresentationKey } from "./presentation";
 import { serviceDescription } from "./services";
 
 const UUID_PATTERN =
@@ -402,7 +402,25 @@ export type DashboardDeal = DealListItem & {
   lines: ServiceLine[];
   selectedEquityCents: number;
   cashFloorCents: number;
+  presentationKey: string | null;
 };
+
+async function builtPresentationKeys(): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  try {
+    if (!(await presentationColumnReady())) return map;
+    const rows = await getDb().execute<{ id: string; presentation_key: string | null }>(
+      sql`select id, presentation_key from deals`,
+    );
+    for (const row of rows) {
+      const key = presentationToOpen(row.presentation_key);
+      if (key) map.set(row.id, key);
+    }
+  } catch {
+    return map;
+  }
+  return map;
+}
 
 export async function listDashboard(): Promise<{ rates: OfferRate[]; deals: DashboardDeal[] }> {
   const db = getDb();
@@ -430,6 +448,7 @@ export async function listDashboard(): Promise<{ rates: OfferRate[]; deals: Dash
   const ids = rows.map((row) => row.id);
   const lineRowsFound =
     ids.length === 0 ? [] : await db.select().from(packages).where(inArray(packages.dealId, ids));
+  const presentations = await builtPresentationKeys();
 
   return {
     rates,
@@ -452,6 +471,7 @@ export async function listDashboard(): Promise<{ rates: OfferRate[]; deals: Dash
       ),
       selectedEquityCents: row.selectedEquityCents ?? 0,
       cashFloorCents: row.cashFloorCents ?? MIN_CASH_RATE_CENTS,
+      presentationKey: presentations.get(row.id) ?? null,
     })),
   };
 }

@@ -263,7 +263,12 @@ export default async function OperatePage({
                 <Money cents={rateCents} suffix="/hr" />
                 <Money cents={equityCents} />
                 <Money cents={valueCents} />
-                <DealMenu dealId={deal.id} token={deal.token} companyName={deal.companyName} />
+                <DealMenu
+                  dealId={deal.id}
+                  token={deal.token}
+                  companyName={deal.companyName}
+                  presentationKey={deal.presentationKey}
+                />
               </Item>
             ))}
           </ItemGroup>

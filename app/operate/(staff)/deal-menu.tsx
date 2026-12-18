@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ExternalLink, Link2, MoreHorizontal, PencilLine } from "lucide-react";
+import { ExternalLink, Link2, MoreHorizontal, PencilLine, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,7 +12,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function DealMenu({ dealId, token, companyName }: { dealId: string; token: string; companyName: string }) {
+export function DealMenu({
+  dealId,
+  token,
+  companyName,
+  presentationKey,
+}: {
+  dealId: string;
+  token: string;
+  companyName: string;
+  presentationKey?: string | null;
+}) {
   const [copied, setCopied] = useState(false);
   const clientPath = `/operate/d/${token}`;
 
@@ -51,6 +61,14 @@ export function DealMenu({ dealId, token, companyName }: { dealId: string; token
             Open client page
           </a>
         </DropdownMenuItem>
+        {presentationKey ? (
+          <DropdownMenuItem asChild>
+            <a href={`/operate/d/${presentationKey}`} target="_blank" rel="noreferrer">
+              <Presentation aria-hidden="true" />
+              Open presentation
+            </a>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={(event) => {
