@@ -398,7 +398,7 @@
 .ritrova .ritrova__deliverables {
   --deliverable-pad: clamp(24px, 4vw, 48px);
   width: min(100%, 36rem);
-  margin: 32px 0 0;
+  margin: 0;
   gap: 0;
   pointer-events: auto;
 }
@@ -413,11 +413,11 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  row-gap: 6px;
+  row-gap: 10px;
   align-items: start;
   width: 100%;
   margin: 0;
-  padding: 16px 0 18px;
+  padding: 28px 0;
   border: 0;
   border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   background: transparent;
@@ -495,16 +495,6 @@
   letter-spacing: 0.04em;
   line-height: 1.15;
   color: var(--ritrova-ink);
-}
-
-.ritrova .ritrova__deliverables .ritrova__deliverable-name::after {
-  content: "+";
-  margin-left: 12px;
-  font-size: 0.72em;
-}
-
-.ritrova .ritrova__deliverables button[aria-expanded="true"] .ritrova__deliverable-name::after {
-  content: "\2013";
 }
 
 .ritrova .ritrova__deliverables .ritrova__deliverable-note {
