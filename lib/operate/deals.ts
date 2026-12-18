@@ -255,8 +255,14 @@ export async function saveBaseRate(
   return { ok: true };
 }
 
+function errorText(error: unknown): string {
+  const parts = [error instanceof Error ? error.message : String(error)];
+  if (error instanceof Error && "cause" in error && error.cause) parts.push(errorText(error.cause));
+  return parts.join(" ");
+}
+
 function missingPresentationColumn(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorText(error);
   return message.includes("presentation_key") && message.includes("does not exist");
 }
 
