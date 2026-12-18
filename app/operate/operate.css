@@ -64,6 +64,8 @@
   --ritrova-travel: 0.65s;
   --ritrova-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ritrova-clear: clamp(300px, 32vw, 420px);
+  --ritrova-object: min(720px, 48vw, calc(100vh - 260px));
+  --ritrova-object-right: max(16px, 2vw);
   position: relative;
   height: 100vh;
   overflow: hidden;
@@ -131,8 +133,8 @@
 .ritrova__object {
   position: absolute;
   z-index: 1;
-  right: max(16px, 2vw);
-  width: min(720px, 48vw, calc(100vh - 260px));
+  right: var(--ritrova-object-right);
+  width: var(--ritrova-object);
   aspect-ratio: 1;
   top: 50%;
   transform: translateY(calc(-50% - 36px));
@@ -160,6 +162,10 @@
 
   .ritrova__object {
     display: none;
+  }
+
+  .ritrova__list:not(.ritrova__deliverables) {
+    width: auto;
   }
 
   .ritrova .ritrova__deliverables {
@@ -273,6 +279,10 @@
   padding-right: var(--ritrova-clear);
 }
 
+.ritrova__stage--clear:has(> .ritrova__list) {
+  padding-right: 0;
+}
+
 .ritrova__eyebrow {
   margin: 0 0 20px;
   color: var(--ritrova-orange);
@@ -336,6 +346,14 @@
   list-style: none;
 }
 
+.ritrova__list:not(.ritrova__deliverables) {
+  width: calc(
+    100vw - var(--ritrova-object-right) - var(--ritrova-object) - 36px -
+      max(clamp(24px, 4vw, 48px), (100vw - 1180px) / 2)
+  );
+  max-width: 100%;
+}
+
 .ritrova__pair {
   grid-template-columns: 1fr;
   gap: 0;
@@ -370,7 +388,7 @@
 
 .ritrova__list li {
   display: grid;
-  grid-template-columns: max-content minmax(0, 26rem);
+  grid-template-columns: max-content minmax(0, 1fr);
   column-gap: 2.5rem;
   align-items: baseline;
   padding-top: 14px;
