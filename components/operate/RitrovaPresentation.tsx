@@ -334,7 +334,7 @@ export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
                 <p className="ritrova__count">
                   {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
                 </p>
-                <div className="ritrova__stage">
+                <div className={`ritrova__stage${slide.id === "audiences" || slide.id === "windfall" || slide.id === "after" ? " ritrova__stage--clear" : ""}`}>
                   <SlideBody id={slide.id} pricingHref={pricingHref} />
                 </div>
               </motion.div>
