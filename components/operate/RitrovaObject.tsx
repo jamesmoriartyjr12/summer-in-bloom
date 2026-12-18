@@ -36,6 +36,7 @@ void main() {
 const HOLD = 1.5;
 const SLOT = HOLD + 1;
 const OBJECTS = 5;
+const SPIN = 0.6;
 
 function holdAt(page: number) {
   return (page % OBJECTS) * SLOT + 0.45;
@@ -115,8 +116,20 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
     let flatFrom = flatNow;
     let flatTo = flatNow;
     let flatStart = performance.now();
+    let spinTime = 0;
+    let spinReady = false;
+    let spunAt = performance.now();
 
     const paint = () => {
+      const now = performance.now();
+      const dt = (now - spunAt) / 1000;
+      spunAt = now;
+      if (!spinReady && video.readyState >= 2 && video.currentTime > 0.2) {
+        spinTime = video.currentTime;
+        spinReady = true;
+      }
+      if (!reduce && spinReady) spinTime += dt;
+      canvas.style.transform = reduce || !spinReady ? "" : `rotate(${-((spinTime - video.currentTime) * SPIN)}rad)`;
       const cssW = canvas.clientWidth;
       const cssH = canvas.clientHeight;
       if (cssW > 2 && cssH > 2 && video.readyState >= 2) {
