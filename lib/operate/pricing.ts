@@ -53,6 +53,14 @@ export function isSheetHours(hoursPerWeek: number): boolean {
   return (SHEET_HOURS as readonly number[]).includes(hoursPerWeek);
 }
 
+// A service can take any whole number of hours up to the top of the sheet.
+// Hours under 40 stay on the 40-hour rate, so several services can share one week.
+export const MAX_LINE_HOURS = SHEET_HOURS[SHEET_HOURS.length - 1] ?? 120;
+
+export function isLineHours(hoursPerWeek: number): boolean {
+  return Number.isInteger(hoursPerWeek) && hoursPerWeek >= 1 && hoursPerWeek <= MAX_LINE_HOURS;
+}
+
 export function sheetRateCents(baseCents: number, hoursPerWeek: number, term: ClientTerm): number {
   const sixMonth = Math.max(0, baseCents - hourSteps(hoursPerWeek) * STEP_DISCOUNT_CENTS);
   return term === "one-year" ? longTermCents(sixMonth) : sixMonth;
@@ -183,7 +191,7 @@ export function sheetLine(
 
 export function validateLine(line: Omit<ServiceLine, "id" | "description">): string | null {
   if (line.serviceName.trim() === "") return "Every service needs a name.";
-  if (!isSheetHours(line.hoursPerWeek)) return "Hours per week must be 40, 80, or 120.";
+  if (!isLineHours(line.hoursPerWeek)) return `Hours per week must be a whole number from 1 to ${MAX_LINE_HOURS}.`;
   for (const rate of [line.listRateCents, line.yearListRateCents]) {
     if (!Number.isInteger(rate) || rate <= 0) return "Every rate must be more than zero.";
   }

@@ -37,7 +37,6 @@ import {
   type LetterBlock,
 } from "@/lib/operate/blocks";
 import {
-  cashRateAt,
   defaultEquityBasis,
   DEFAULT_MULTIPLIER,
   EQUITY_BASES,
@@ -54,13 +53,10 @@ import {
   formatDollars,
   dealStepCents,
   MAX_LINES,
-  SHEET_HOURS,
   SHEET_SERVICE,
   sheetLine,
-  sheetRateCents,
   termFloorCents,
   termLabel,
-  weeklyAmountCents,
   offeredTerms,
   type ClientTerm,
   type LetterDeal,
@@ -668,13 +664,6 @@ export function Editor({ deal }: { deal: EditorDeal }) {
     [letter, fields, blocks, deal.selectedTerm, deal.baseCents, deal.startDate],
   );
   const floor = floorCents(fields);
-
-  // What the client would pay each week at these hours, on this term, at the deal's equity.
-  function weeklyAt(hours: number, term: ClientTerm): number {
-    const step = fields.equityEnabled ? letter.selectedEquityCents : 0;
-    const rate = cashRateAt(sheetRateCents(deal.baseCents, hours, term), step, termFloorCents(floor, term));
-    return weeklyAmountCents(hours, rate);
-  }
   const dirty = JSON.stringify([fields, blocks]) !== saved;
   const link = `${origin}/operate/d/${deal.token}`;
 
@@ -815,32 +804,22 @@ export function Editor({ deal }: { deal: EditorDeal }) {
           />
         )}
         <span className="operate-letter__hours flex items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={`Hours per week, ${where}: ${row.hours}`}
-                className="h-6 border-0 border-b border-dashed border-foreground/40 bg-transparent p-0 tabular-nums text-inherit outline-none focus-visible:border-orange data-[state=open]:border-orange"
-              >
-                {row.hours}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-56">
-              {SHEET_HOURS.map((hours) => (
-                <DropdownMenuItem
-                  key={hours}
-                  onSelect={() => patchLine(index, { hours: String(hours) })}
-                  className="tabular-nums"
-                >
-                  <Check aria-hidden="true" className={row.hours === String(hours) ? undefined : "invisible"} />
-                  <span className="flex flex-1 items-baseline justify-between gap-4">
-                    <span>{hours} hrs / week</span>
-                    <span className="text-muted-foreground">{formatDollars(weeklyAt(hours, term.term))}/wk</span>
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <input
+            inputMode="numeric"
+            aria-label={`Hours per week, ${where}`}
+            value={row.hours}
+            onChange={(event) => {
+              const next = event.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 3);
+              patchLine(index, { hours: next });
+            }}
+            onBlur={() => {
+              const hours = hoursValue(row.hours);
+              const clamped = hours === 0 ? 1 : Math.min(hours, 120);
+              if (String(clamped) !== row.hours) patchLine(index, { hours: String(clamped) });
+            }}
+            style={{ width: `${Math.max(row.hours.length, 1)}ch` }}
+            className="h-6 border-0 border-b border-dashed border-foreground/40 bg-transparent p-0 text-right tabular-nums text-inherit outline-none focus-visible:border-orange"
+          />
           hrs / week
           {fields.lines.length > 1 ? (
             <button

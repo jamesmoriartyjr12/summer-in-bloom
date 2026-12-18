@@ -60,8 +60,9 @@ describe("amplifier pricing", () => {
     const line = { serviceName: "Design Engineering", hoursPerWeek: 40, listRateCents: 20000, yearListRateCents: 18000 };
     assert.equal(validateLine(line), null);
     assert.equal(validateLine({ ...line, serviceName: " " }), "Every service needs a name.");
-    assert.equal(validateLine({ ...line, hoursPerWeek: 0 }), "Hours per week must be 40, 80, or 120.");
-    assert.equal(validateLine({ ...line, hoursPerWeek: 100 }), "Hours per week must be 40, 80, or 120.");
+    assert.equal(validateLine({ ...line, hoursPerWeek: 15 }), null);
+    assert.equal(validateLine({ ...line, hoursPerWeek: 0 }), "Hours per week must be a whole number from 1 to 120.");
+    assert.equal(validateLine({ ...line, hoursPerWeek: 121 }), "Hours per week must be a whole number from 1 to 120.");
     assert.equal(validateLine({ ...line, yearListRateCents: 0 }), "Every rate must be more than zero.");
   });
 
@@ -133,6 +134,7 @@ describe("amplifier pricing", () => {
   });
 
   it("builds the pricing sheet from the base rate", () => {
+    assert.equal(sheetRateCents(20000, 15, "six-month"), 20000);
     assert.equal(sheetRateCents(20000, 40, "six-month"), 20000);
     assert.equal(sheetRateCents(20000, 80, "six-month"), 19000);
     assert.equal(sheetRateCents(20000, 120, "six-month"), 18000);
