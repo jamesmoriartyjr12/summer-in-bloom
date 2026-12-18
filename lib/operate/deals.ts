@@ -298,18 +298,22 @@ async function presentationColumnReady(): Promise<boolean> {
 export async function ritrovaPricingHref(): Promise<string | null> {
   if (!process.env.DATABASE_URL) return null;
   try {
-    if (!(await presentationColumnReady())) return null;
     const db = getDb();
-    const keyed = await db.execute<{ token: string }>(
-      sql`select token from deals where presentation_key = 'ritrova' order by company_name asc limit 1`,
+    const named = await db.execute<{ id: string }>(
+      sql`select id from deals where lower(company_name) like '%ritrova%' order by id asc limit 2`,
     );
-    if (keyed[0]?.token) return `/operate/d/${keyed[0].token}/pricing`;
-    const named = await db.execute<{ id: string; token: string }>(
-      sql`select id, token from deals where lower(company_name) like '%ritrova%' order by id asc limit 2`,
+    const match = named.length === 1 ? named[0] : undefined;
+    if (match && (await presentationColumnReady())) {
+      await db.execute(
+        sql`update deals set presentation_key = 'ritrova' where id = ${match.id} and presentation_key is null`,
+      );
+    }
+    if (match) return `/operate/${match.id}`;
+    if (!(await presentationColumnReady())) return null;
+    const keyed = await db.execute<{ id: string }>(
+      sql`select id from deals where presentation_key = 'ritrova' order by company_name asc limit 1`,
     );
-    if (named.length !== 1 || !named[0]) return null;
-    await db.execute(sql`update deals set presentation_key = 'ritrova' where id = ${named[0].id} and presentation_key is null`);
-    return `/operate/d/${named[0].token}/pricing`;
+    return keyed[0]?.id ? `/operate/${keyed[0].id}` : null;
   } catch {
     return null;
   }

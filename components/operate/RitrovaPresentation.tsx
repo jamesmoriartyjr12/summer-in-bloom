@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { chromeSnap, headerTravel } from "@/lib/motion";
 import { RitrovaObject } from "@/components/operate/RitrovaObject";
@@ -69,7 +68,6 @@ const storyVariants = {
 };
 
 export function RitrovaPresentation({ pricingHref }: { companyName?: string; pricingHref?: string }) {
-  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [intro, setIntro] = useState(true);
   const [dir, setDir] = useState(1);
@@ -121,11 +119,11 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
 
   const go = useCallback((next: number) => {
     if (pricingHref && next > last) {
-      router.push(pricingHref);
+      window.location.assign(pricingHref);
       return;
     }
     settle(next);
-  }, [pricingHref, last, router, settle]);
+  }, [pricingHref, last, settle]);
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (introRef.current || event.button !== 0) return;
@@ -367,6 +365,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
                 {page.label}
               </button>
             ))}
+            {pricingHref ? <a href={pricingHref}>Pricing</a> : null}
           </nav>
         </div>
         <div ref={markRef} className="ritrova__mark" aria-hidden="true">
