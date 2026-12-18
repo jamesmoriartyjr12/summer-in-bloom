@@ -199,7 +199,13 @@ button.operate-letter__option:focus-visible {
   border-bottom: 1px solid rgba(7, 15, 24, 0.14);
 }
 .operate-letter__option-title {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.operate-letter__option-termline {
+  display: flex;
   align-items: baseline;
   gap: 14px;
 }
@@ -617,16 +623,18 @@ function TermOption({
     <>
       <span className="operate-letter__option-head">
         <span className="operate-letter__option-title">
-          <span className="operate-letter__option-term">{term.label}</span>
-          {saving ? (
-            <span className="operate-letter__mono operate-letter__picked">
-              Save {formatDollars(saving.termCents)} over the year · {formatDollars(saving.perHourCents)}/hr less
-              <span className="sr-only"> than six months</span>
-            </span>
-          ) : null}
-          {selected ? <span className="operate-letter__mono operate-letter__picked">Selected</span> : null}
+          <span className="operate-letter__option-termline">
+            <span className="operate-letter__option-term">{term.label}</span>
+            {saving ? (
+              <span className="operate-letter__mono operate-letter__picked">
+                Save {formatDollars(saving.termCents)} over the year · {formatDollars(saving.perHourCents)}/hr less
+                <span className="sr-only"> than six months</span>
+              </span>
+            ) : null}
+            {selected ? <span className="operate-letter__mono operate-letter__picked">Selected</span> : null}
+          </span>
+          <span className="operate-letter__mono">{termDates(term)}</span>
         </span>
-        <span className="operate-letter__mono">{termDates(term)}</span>
         <span className="operate-letter__option-week">
           {renderHours ? renderHours(term) : <span className="operate-letter__hours">{hours} hrs / week</span>}
           {lead && leadOption ? (
