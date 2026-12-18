@@ -36,7 +36,7 @@ void main() {
 const HOLD = (2 * Math.PI) / 0.6;
 const MORPH = 1;
 const SLOT = HOLD + MORPH;
-const OBJECTS = 5;
+const OBJECTS = 9;
 
 function slotOf(page: number) {
   return (page % OBJECTS) * SLOT;
