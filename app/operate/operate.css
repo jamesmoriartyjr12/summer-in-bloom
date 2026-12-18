@@ -348,7 +348,7 @@
 
 .ritrova__list:not(.ritrova__deliverables) {
   width: calc(
-    100vw - var(--ritrova-object-right) - var(--ritrova-object) - 36px -
+    100vw - var(--ritrova-object-right) - var(--ritrova-object) + 44px -
       max(clamp(24px, 4vw, 48px), (100vw - 1180px) / 2)
   );
   max-width: 100%;
