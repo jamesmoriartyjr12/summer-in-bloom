@@ -63,7 +63,7 @@ export function DealMenu({
         </DropdownMenuItem>
         {presentationKey ? (
           <DropdownMenuItem asChild>
-            <a href={`/operate/d/${presentationKey}`} target="_blank" rel="noreferrer">
+            <a href={`/${presentationKey}`} target="_blank" rel="noreferrer">
               <Presentation aria-hidden="true" />
               Open presentation
             </a>

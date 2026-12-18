@@ -1065,7 +1065,7 @@ export function Editor({ deal }: { deal: EditorDeal }) {
           <div className="flex items-center gap-2">
             {presentationKey ? (
               <Button asChild variant="outline" size="sm">
-                <a href={`/operate/d/${presentationKey}`} target="_blank" rel="noreferrer">
+                <a href={`/${presentationKey}`} target="_blank" rel="noreferrer">
                   <Presentation aria-hidden="true" className="size-4" />
                   Presentation
                 </a>
