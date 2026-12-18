@@ -397,15 +397,24 @@
 
 .ritrova .ritrova__deliverables {
   --deliverable-pad: clamp(24px, 4vw, 48px);
+  position: absolute;
+  top: 50%;
+  left: max(0px, calc((100% - 1180px) / 2));
   width: min(100%, 36rem);
   margin: 0;
   gap: 0;
+  /* The page ends above the nav, so half that nav height meets the viewport. */
+  transform: translateY(calc(-50% + (9 * 18px) / 2));
   pointer-events: auto;
 }
 
 .ritrova .ritrova__deliverables li {
   display: block;
   padding-top: 0;
+  border-top: 0;
+}
+
+.ritrova .ritrova__deliverables li:first-child button {
   border-top: 0;
 }
 
