@@ -388,33 +388,33 @@ export function SowDocument({ deal, toolbar }: { deal: LetterDeal; toolbar: Reac
             </tr>
           </thead>
           <tbody>
-            {term.lines.map((line) => {
-              const option = line.options[index]!;
-              return (
-                <tr key={line.id}>
-                  <td className="operate-sow__service">
-                    {line.serviceName}
-                    {line.description ? <span className="operate-sow__description">{line.description}</span> : null}
-                  </td>
-                  <td className="operate-sow__num">{line.hoursPerWeek} / week</td>
-                  <td className="operate-sow__num">
-                    <Money listCents={line.listRateCents} cashCents={option.cashRateCents} suffix="/ hour" />
-                  </td>
-                  <td className="operate-sow__num">
-                    <Money listCents={line.weeklyListCents} cashCents={option.weeklyCashCents} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          {bundle ? (
-            <tfoot>
+            {term.lines.map((line) => (
+              <tr key={line.id}>
+                <td className="operate-sow__service" colSpan={4}>
+                  {line.serviceName}
+                  {line.description ? <span className="operate-sow__description">{line.description}</span> : null}
+                </td>
+              </tr>
+            ))}
+            {bundle ? (
               <tr>
-                <td colSpan={3}>Weekly Billables</td>
+                <td>Week</td>
+                <td className="operate-sow__num">{bundle.hoursPerWeek} / week</td>
+                <td className="operate-sow__num">
+                  <Money
+                    listCents={term.lines[0]?.listRateCents ?? 0}
+                    cashCents={term.lines[0]?.options[index]?.cashRateCents ?? 0}
+                    suffix="/ hour"
+                  />
+                </td>
                 <td className="operate-sow__num">
                   <Money listCents={bundle.weeklyListCents} cashCents={bundle.weeklyCashCents} />
                 </td>
               </tr>
+            ) : null}
+          </tbody>
+          {bundle ? (
+            <tfoot>
               <tr>
                 <td colSpan={3}>Total Billable, {term.weeks} weeks</td>
                 <td className="operate-sow__num">

@@ -215,14 +215,11 @@ export function bundleQuote(
   stepCents: number,
   floorCents: number,
 ): BundleQuote {
-  let hoursPerWeek = 0;
-  let weeklyListCents = 0;
-  let weeklyCashCents = 0;
-  for (const line of lines) {
-    hoursPerWeek += line.hoursPerWeek;
-    weeklyListCents += weeklyAmountCents(line.hoursPerWeek, line.listRateCents);
-    weeklyCashCents += weeklyAmountCents(line.hoursPerWeek, cashRateAt(line.listRateCents, stepCents, floorCents));
-  }
+  // Hours belong to the week, not to each service. Extra services share that week.
+  const hoursPerWeek = lines[0]?.hoursPerWeek ?? 0;
+  const listRateCents = lines[0]?.listRateCents ?? 0;
+  const weeklyListCents = weeklyAmountCents(hoursPerWeek, listRateCents);
+  const weeklyCashCents = weeklyAmountCents(hoursPerWeek, cashRateAt(listRateCents, stepCents, floorCents));
   const equityPerWeek = weeklyListCents - weeklyCashCents;
   return {
     stepCents,

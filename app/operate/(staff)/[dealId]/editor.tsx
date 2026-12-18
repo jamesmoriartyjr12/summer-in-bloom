@@ -113,7 +113,6 @@ type LineFields = {
   key: string;
   id: string;
   serviceName: string;
-  hours: string;
 };
 
 type Fields = {
@@ -136,6 +135,7 @@ type Fields = {
   hourlyCostDollars: string;
   equityCents: number;
   presentationKey: string;
+  hours: string;
   lines: LineFields[];
 };
 
@@ -158,7 +158,6 @@ function lineFields(line: ServiceLine): LineFields {
     key: line.id,
     id: line.id,
     serviceName: line.serviceName,
-    hours: String(line.hoursPerWeek),
   };
 }
 
@@ -183,6 +182,7 @@ function initialFields(deal: EditorDeal): Fields {
     hourlyCostDollars: deal.hourlyCostCents === null ? "" : centsToDollars(deal.hourlyCostCents),
     equityCents: deal.selectedEquityCents,
     presentationKey: deal.presentationKey,
+    hours: String(deal.lines[0]?.hoursPerWeek ?? 40),
     lines: deal.lines.map(lineFields),
   };
 }
@@ -200,14 +200,14 @@ function resolvedBasis(fields: Fields): EquityBasis {
   return fields.equityBasis === "" ? defaultEquityBasis(fields.round) : fields.equityBasis;
 }
 
-// Each line follows the pricing sheet for its hours.
+// Every service shares the week's hours. The sheet prices that week once.
 function previewLines(fields: Fields, baseCents: number): ServiceLine[] {
   return fields.lines.map((row) =>
     sheetLine(baseCents, {
       id: row.key,
       serviceName: row.serviceName,
       description: serviceDescription(row.serviceName),
-      hoursPerWeek: hoursValue(row.hours),
+      hoursPerWeek: hoursValue(fields.hours),
     }),
   );
 }
@@ -276,7 +276,7 @@ function toFormData(fields: Fields, blocks: LetterBlock[]): FormData {
   fields.lines.forEach((row, index) => {
     data.set(`line${index}Id`, row.id);
     data.set(`line${index}Name`, row.serviceName);
-    data.set(`line${index}Hours`, row.hours);
+    data.set(`line${index}Hours`, fields.hours);
   });
   data.set("letterBlocks", JSON.stringify(blocks));
   return data;
@@ -689,7 +689,7 @@ export function Editor({ deal }: { deal: EditorDeal }) {
     if (fields.lines.length >= MAX_LINES) return;
     const key = crypto.randomUUID();
     patch({
-      lines: [...fields.lines, { key, id: "", serviceName, hours: "40" }],
+      lines: [...fields.lines, { key, id: "", serviceName }],
     });
   }
 
@@ -785,52 +785,37 @@ export function Editor({ deal }: { deal: EditorDeal }) {
     }
   }
 
-  function renderLineName(line: LetterLine, index: number, term: LetterTerm) {
+  function renderLineName(_line: LetterLine, index: number, term: LetterTerm) {
     const row = fields.lines[index];
     if (!row) return undefined;
     const where = `${row.serviceName || "service"}, ${term.label.toLowerCase()}`;
     const approved = approvedService(row.serviceName);
+    const remove =
+      fields.lines.length > 1 ? (
+        <button
+          type="button"
+          aria-label={`Remove ${where}`}
+          onClick={() => removeLine(index)}
+          className="ml-2 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Trash2 aria-hidden="true" className="size-3.5" />
+        </button>
+      ) : null;
     return (
       <span className="operate-letter__offer">
-        {approved ? (
-          <span className="operate-letter__service">{approved.name}</span>
-        ) : (
-          <GrowingText
-            label={`Service name, line ${index + 1}, ${term.label.toLowerCase()}`}
-            value={row.serviceName}
-            placeholder="Service"
-            className="operate-letter__service text-inherit"
-            onChange={(serviceName) => patchLine(index, { serviceName })}
-          />
-        )}
-        <span className="operate-letter__hours flex items-center gap-1">
-          <input
-            inputMode="numeric"
-            aria-label={`Hours per week, ${where}`}
-            value={row.hours}
-            onChange={(event) => {
-              const next = event.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 3);
-              patchLine(index, { hours: next });
-            }}
-            onBlur={() => {
-              const hours = hoursValue(row.hours);
-              const clamped = hours === 0 ? 1 : Math.min(hours, 120);
-              if (String(clamped) !== row.hours) patchLine(index, { hours: String(clamped) });
-            }}
-            style={{ width: `${Math.max(row.hours.length, 1)}ch` }}
-            className="h-6 border-0 border-b border-dashed border-foreground/40 bg-transparent p-0 text-right tabular-nums text-inherit outline-none focus-visible:border-orange"
-          />
-          hrs / week
-          {fields.lines.length > 1 ? (
-            <button
-              type="button"
-              aria-label={`Remove ${where}`}
-              onClick={() => removeLine(index)}
-              className="ml-2 flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Trash2 aria-hidden="true" className="size-3.5" />
-            </button>
-          ) : null}
+        <span className="operate-letter__service">
+          {approved ? (
+            approved.name
+          ) : (
+            <GrowingText
+              label={`Service name, line ${index + 1}, ${term.label.toLowerCase()}`}
+              value={row.serviceName}
+              placeholder="Service"
+              className="text-inherit"
+              onChange={(serviceName) => patchLine(index, { serviceName })}
+            />
+          )}
+          {remove}
         </span>
         {approved ? <span className="operate-letter__description">{approved.description}</span> : null}
       </span>
@@ -923,6 +908,27 @@ export function Editor({ deal }: { deal: EditorDeal }) {
         <OffersView
           deal={letter}
           mode="preview"
+          renderHours={(term) => (
+            <span className="operate-letter__hours inline-flex items-center gap-1">
+              <input
+                inputMode="numeric"
+                aria-label={`Hours per week, ${term.label.toLowerCase()}`}
+                value={fields.hours}
+                onChange={(event) => {
+                  const next = event.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 3);
+                  patch({ hours: next });
+                }}
+                onBlur={() => {
+                  const hours = hoursValue(fields.hours);
+                  const clamped = hours === 0 ? 1 : Math.min(hours, 120);
+                  if (String(clamped) !== fields.hours) patch({ hours: String(clamped) });
+                }}
+                style={{ width: `${Math.max(fields.hours.length, 1)}ch` }}
+                className="h-6 border-0 border-b border-dashed border-current/40 bg-transparent p-0 text-right tabular-nums text-inherit outline-none focus-visible:border-orange"
+              />
+              hrs / week
+            </span>
+          )}
           renderName={(line, index, term) => renderLineName(line, index, term)}
           renderAddLine={(term) => (
             <AddServiceMenu

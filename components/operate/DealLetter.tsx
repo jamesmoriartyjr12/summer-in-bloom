@@ -13,7 +13,6 @@ import {
   type LetterDeal,
   type LetterLine,
   type LetterTerm,
-  type LineOption,
 } from "@/lib/operate/pricing";
 
 export const letterStyles = `
@@ -204,6 +203,14 @@ button.operate-letter__option:focus-visible {
   align-items: baseline;
   gap: 14px;
 }
+.operate-letter__option-week {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px 28px;
+  margin-left: auto;
+}
 .operate-letter__option-term {
   font-size: 26px;
   font-weight: 600;
@@ -246,9 +253,6 @@ button.operate-letter__option:focus-visible {
   display: flex;
   padding: 14px 10px;
 }
-.operate-letter__total-weekly {
-  grid-column: -2;
-}
 .operate-letter__total-line {
   grid-column: 1 / -1;
   display: flex;
@@ -277,7 +281,7 @@ button.operate-letter__option:focus-visible {
   display: contents;
 }
 .operate-letter__offer > .operate-letter__service {
-  grid-column: 1 / -2;
+  grid-column: 1 / -1;
   grid-row: 1;
   min-width: 0;
 }
@@ -428,43 +432,15 @@ function Figure({ label, className, children }: { label: string; className?: str
   );
 }
 
-function LineRow({
-  line,
-  option,
-  withEquity,
-  name,
-}: {
-  line: LetterLine;
-  option: LineOption;
-  withEquity: boolean;
-  name?: ReactNode;
-}) {
-  const reduced = withEquity && option.cashRateCents < line.listRateCents;
-  const listRate = <span className="operate-letter__primary">{formatDollars(line.listRateCents)}</span>;
+function LineRow({ line, name }: { line: LetterLine; name?: ReactNode }) {
   return (
     <span className={line.description ? "operate-letter__row operate-letter__row--described" : "operate-letter__row"}>
       {name ?? (
         <span className="operate-letter__offer">
           <span className="operate-letter__service">{line.serviceName}</span>
-          <span className="operate-letter__hours">{line.hoursPerWeek} hrs / week</span>
           {line.description ? <span className="operate-letter__description">{line.description}</span> : null}
         </span>
       )}
-      <Figure label="Rate" className="operate-letter__figure--rate">
-        <span className="operate-letter__pair operate-letter__value">
-          {reduced ? <span className="operate-letter__struck">{formatDollars(line.listRateCents)}</span> : null}
-          <span>
-            {reduced ? <span className="operate-letter__primary">{formatDollars(option.cashRateCents)}</span> : listRate}
-            <span className="operate-letter__unit">/hr</span>
-          </span>
-        </span>
-      </Figure>
-      <Figure label="Weekly" className="operate-letter__figure--weekly">
-        <span className="operate-letter__value">
-          <span className="operate-letter__primary">{formatDollars(withEquity ? option.weeklyCashCents : line.weeklyListCents)}</span>
-          <span className="operate-letter__unit">/wk</span>
-        </span>
-      </Figure>
     </span>
   );
 }
@@ -614,6 +590,7 @@ function TermOption({
   saving,
   renderName,
   renderAddLine,
+  renderHours,
 }: {
   term: LetterTerm;
   index: number;
@@ -624,9 +601,14 @@ function TermOption({
   onSelect?: (term: ClientTerm) => void;
   renderName?: (line: LetterLine, index: number, term: LetterTerm) => ReactNode;
   renderAddLine?: (term: LetterTerm) => ReactNode;
+  renderHours?: (term: LetterTerm) => ReactNode;
 }) {
   const addLine = renderAddLine?.(term);
   const bundle = term.options[index];
+  const lead = term.lines[0];
+  const leadOption = lead?.options[index];
+  const hours = lead?.hoursPerWeek ?? 0;
+  const reduced = Boolean(lead && leadOption && withEquity && leadOption.cashRateCents < lead.listRateCents);
   const className = selected ? "operate-letter__option operate-letter__option--selected" : "operate-letter__option";
   const body = (
     <>
@@ -641,31 +623,41 @@ function TermOption({
           ) : null}
           {selected ? <span className="operate-letter__mono operate-letter__picked">Selected</span> : null}
         </span>
+        <span className="operate-letter__option-week">
+          {renderHours ? renderHours(term) : <span className="operate-letter__hours">{hours} hrs / week</span>}
+          {lead && leadOption ? (
+            <Figure label="Rate">
+              <span className="operate-letter__pair operate-letter__value">
+                {reduced ? <span className="operate-letter__struck">{formatDollars(lead.listRateCents)}</span> : null}
+                <span>
+                  <span className="operate-letter__primary">
+                    {formatDollars(reduced ? leadOption.cashRateCents : lead.listRateCents)}
+                  </span>
+                  <span className="operate-letter__unit">/hr</span>
+                </span>
+              </span>
+            </Figure>
+          ) : null}
+          {bundle ? (
+            <Figure label="Weekly">
+              <span className="operate-letter__value">
+                <span className="operate-letter__primary">
+                  {formatDollars(withEquity ? bundle.weeklyCashCents : bundle.weeklyListCents)}
+                </span>
+                <span className="operate-letter__unit">/wk</span>
+              </span>
+            </Figure>
+          ) : null}
+        </span>
         <span className="operate-letter__mono">{termDates(term)}</span>
       </span>
       <span className="operate-letter__table">
         {term.lines.map((line, i) => (
-          <LineRow
-            key={line.id}
-            line={line}
-            option={line.options[index]!}
-            withEquity={withEquity}
-            name={renderName?.(line, i, term)}
-          />
+          <LineRow key={line.id} line={line} name={renderName?.(line, i, term)} />
         ))}
         {addLine && !bundle ? <span className="operate-letter__add">{addLine}</span> : null}
         {bundle ? (
           <span className="operate-letter__totals">
-            {term.lines.length > 1 ? (
-              <Figure label="Weekly total" className="operate-letter__total-weekly">
-                <span className="operate-letter__value">
-                  <span className="operate-letter__primary">
-                    {formatDollars(withEquity ? bundle.weeklyCashCents : bundle.weeklyListCents)}
-                  </span>
-                  <span className="operate-letter__unit">/wk</span>
-                </span>
-              </Figure>
-            ) : null}
             <span className="operate-letter__total-line">
               {addLine ? <span className="operate-letter__add">{addLine}</span> : null}
               <TotalEquation bundle={bundle} withEquity={withEquity} />
@@ -705,12 +697,14 @@ export function OffersView({
   onSelect,
   renderName,
   renderAddLine,
+  renderHours,
 }: {
   deal: LetterDeal;
   mode: "customer" | "preview";
   onSelect?: (term: ClientTerm) => void;
   renderName?: (line: LetterLine, index: number, term: LetterTerm) => ReactNode;
   renderAddLine?: (term: LetterTerm) => ReactNode;
+  renderHours?: (term: LetterTerm) => ReactNode;
 }) {
   const index = stepIndex(deal.steps, deal.selectedEquityCents);
   const withEquity = (deal.steps[index] ?? 0) > 0;
@@ -729,6 +723,7 @@ export function OffersView({
           onSelect={onSelect}
           renderName={renderName}
           renderAddLine={renderAddLine}
+          renderHours={renderHours}
         />
       ))}
     </div>

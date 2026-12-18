@@ -73,19 +73,20 @@ describe("amplifier pricing", () => {
     assert.equal(averageCents([]), null);
   });
 
-  it("adds a bundle up line by line, each held at the floor", () => {
+  it("prices the week once, however many services share it", () => {
     const lines = [
       { hoursPerWeek: 40, listRateCents: 18000 },
-      { hoursPerWeek: 80, listRateCents: 16000 },
+      { hoursPerWeek: 40, listRateCents: 18000 },
+      { hoursPerWeek: 40, listRateCents: 18000 },
     ];
     const quote = bundleQuote(lines, 52, 3000, 15000);
-    assert.equal(quote.hoursPerWeek, 120);
-    assert.equal(quote.weeklyListCents, 40 * 18000 + 80 * 16000);
-    assert.equal(quote.weeklyCashCents, 40 * 15000 + 80 * 15000);
-    assert.equal(quote.equityPerWeekCents, 40 * 3000 + 80 * 1000);
-    assert.equal(quote.equityTotalCents, (40 * 3000 + 80 * 1000) * 52);
-    assert.equal(quote.totalCashCents, 120 * 15000 * 52);
-    assert.equal(quote.totalListCents, (40 * 18000 + 80 * 16000) * 52);
+    assert.equal(quote.hoursPerWeek, 40);
+    assert.equal(quote.weeklyListCents, 40 * 18000);
+    assert.equal(quote.weeklyCashCents, 40 * 15000);
+    assert.equal(quote.equityPerWeekCents, 40 * 3000);
+    assert.equal(quote.equityTotalCents, 40 * 3000 * 52);
+    assert.equal(quote.totalCashCents, 40 * 15000 * 52);
+    assert.equal(quote.totalListCents, 40 * 18000 * 52);
   });
 
   it("prices each term as its own block, with dates", () => {
