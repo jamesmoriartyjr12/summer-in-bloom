@@ -33,13 +33,13 @@ void main() {
 }
 `;
 
-const HOLD = 1.5;
-const SLOT = HOLD + 1;
+const HOLD = (2 * Math.PI) / 0.6;
+const MORPH = 1;
+const SLOT = HOLD + MORPH;
 const OBJECTS = 5;
-const SPIN = 0.6;
 
-function holdAt(page: number) {
-  return (page % OBJECTS) * SLOT + 0.45;
+function slotOf(page: number) {
+  return (page % OBJECTS) * SLOT;
 }
 
 function easeTravel(t: number) {
@@ -116,20 +116,9 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
     let flatFrom = flatNow;
     let flatTo = flatNow;
     let flatStart = performance.now();
-    let spinTime = 0;
-    let spinReady = false;
-    let spunAt = performance.now();
 
     const paint = () => {
-      const now = performance.now();
-      const dt = (now - spunAt) / 1000;
-      spunAt = now;
-      if (!spinReady && video.readyState >= 2 && video.currentTime > 0.2) {
-        spinTime = video.currentTime;
-        spinReady = true;
-      }
-      if (!reduce && spinReady) spinTime += dt;
-      canvas.style.transform = reduce || !spinReady ? "" : `rotate(${-((spinTime - video.currentTime) * SPIN)}rad)`;
+      canvas.style.transform = "";
       const cssW = canvas.clientWidth;
       const cssH = canvas.clientHeight;
       if (cssW > 2 && cssH > 2 && video.readyState >= 2) {
@@ -176,70 +165,64 @@ export function RitrovaObject({ index, tone }: { index: number; tone: Tone }) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let cancel = false;
 
-    const park = (page: number) => {
-      const at = holdAt(page);
-      const place = () => {
-        if (cancel) return;
-        video.pause();
-        if (Math.abs(video.currentTime - at) > 0.05) video.currentTime = at;
-      };
-      if (video.readyState >= 2) place();
-      else video.addEventListener("loadeddata", place, { once: true });
-    };
+    let mode: "hold" | "morph" = "hold";
+    let page = index;
+    let seeking = false;
 
-    const step = (from: number, arrive: () => void) => {
-      const start = (from % OBJECTS) * SLOT + HOLD;
-      const end = holdAt(index);
-      let armed = false;
-      let wrapped = false;
+    const playFrom = (time: number) => {
+      seeking = true;
       const begin = () => {
         if (cancel) return;
-        armed = true;
-        video.play().catch(() => {});
+        seeking = false;
+        if (reduce) video.pause();
+        else video.play().catch(() => {});
       };
-      video.pause();
-      video.addEventListener("seeked", begin, { once: true });
-      video.currentTime = start;
-      const watch = window.setInterval(() => {
-        if (cancel || !armed) return;
-        if (video.ended && start > end && !wrapped) {
-          wrapped = true;
-          armed = false;
-          video.addEventListener("seeked", begin, { once: true });
-          video.currentTime = 0;
-          return;
-        }
-        const time = video.currentTime;
-        const crossed = time >= end - 0.03 && (start < end || wrapped);
-        if (crossed) {
-          window.clearInterval(watch);
-          video.pause();
-          video.currentTime = end;
-          arrive();
-        }
-      }, 30);
-      return () => window.clearInterval(watch);
-    };
-
-    let stop = () => {};
-    const run = () => {
-      const from = showing.current;
-      if (reduce || from === null || from === index || index !== from + 1) {
-        park(index);
-        showing.current = index;
+      if (Math.abs(video.currentTime - time) < 0.04 && video.readyState >= 2) {
+        begin();
         return;
       }
-      stop = step(from, () => {
-        showing.current = index;
-      });
+      video.addEventListener("seeked", begin, { once: true });
+      video.currentTime = Math.min(time, Math.max(0, (video.duration || time + 1) - 0.04));
     };
+
+    const hold = (next: number) => {
+      mode = "hold";
+      page = next;
+      showing.current = next;
+      playFrom(slotOf(next));
+    };
+
+    const morph = (from: number) => {
+      mode = "morph";
+      page = from;
+      playFrom(slotOf(from) + HOLD);
+    };
+
+    const run = () => {
+      const from = showing.current;
+      if (reduce || from === null || from === index || index !== from + 1) hold(index);
+      else morph(from);
+    };
+
+    const watch = window.setInterval(() => {
+      if (cancel || seeking || reduce || video.readyState < 2) return;
+      if (mode === "hold") {
+        const start = slotOf(page);
+        const end = start + HOLD;
+        if (video.currentTime >= end - 0.03) playFrom(start + Math.max(0, video.currentTime - end));
+        return;
+      }
+      const last = page % OBJECTS === OBJECTS - 1;
+      const end = last ? video.duration || slotOf(page) + SLOT : slotOf(page) + SLOT;
+      if (video.ended || video.currentTime >= end - 0.03) hold(page + 1);
+    }, 30);
 
     if (video.readyState >= 1) run();
     else video.addEventListener("loadeddata", run, { once: true });
 
     return () => {
       cancel = true;
-      stop();
+      window.clearInterval(watch);
       video.pause();
     };
   }, [index]);
