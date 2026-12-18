@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { chromeSnap, headerTravel } from "@/lib/motion";
 import { RitrovaObject } from "@/components/operate/RitrovaObject";
@@ -24,7 +25,6 @@ const SLIDES: { id: string; tone: Tone; label: string }[] = [
   { id: "windfall", tone: "orange", label: "Own the windfall" },
   { id: "after", tone: "paper", label: "Automated retention" },
   { id: "materials", tone: "paper", label: "Ecosystem" },
-  { id: "pricing", tone: "ink", label: "Pricing" },
 ];
 
 /** Source time when the flowers have taken the mark. Playback is faster than realtime. */
@@ -69,6 +69,7 @@ const storyVariants = {
 };
 
 export function RitrovaPresentation({ pricingHref }: { companyName?: string; pricingHref?: string }) {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [intro, setIntro] = useState(true);
   const [dir, setDir] = useState(1);
@@ -117,6 +118,14 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     setIndex(value);
     paint(SLIDES[value].tone, true);
   }, [last, paint]);
+
+  const go = useCallback((next: number) => {
+    if (pricingHref && next > last) {
+      router.push(pricingHref);
+      return;
+    }
+    settle(next);
+  }, [pricingHref, last, router, settle]);
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (introRef.current || event.button !== 0) return;
@@ -173,8 +182,8 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     let next = indexRef.current;
     if (dy <= -height * 0.16 || velocity <= -0.55) next += 1;
     else if (dy >= height * 0.16 || velocity >= 0.55) next -= 1;
-    settle(next);
-  }, [settle]);
+    go(next);
+  }, [go]);
 
   const endFilm = useCallback(() => {
     if (ended.current) return;
@@ -257,7 +266,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       if (intro) return;
       if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === " ") {
         event.preventDefault();
-        settle(index + 1);
+        go(index + 1);
       }
       if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -266,7 +275,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [settle, index, intro]);
+  }, [go, settle, index, intro]);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -280,11 +289,11 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       window.setTimeout(() => {
         locked = false;
       }, headerTravel.duration * 1000 + 40);
-      settle(indexRef.current + (event.deltaY > 0 ? 1 : -1));
+      go(indexRef.current + (event.deltaY > 0 ? 1 : -1));
     };
     frame.addEventListener("wheel", onWheel, { passive: false });
     return () => frame.removeEventListener("wheel", onWheel);
-  }, [settle]);
+  }, [go]);
 
   return (
     <section
@@ -335,7 +344,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
                   {String(index + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}
                 </p>
                 <div className={`ritrova__stage${slide.id === "audiences" || slide.id === "windfall" || slide.id === "after" ? " ritrova__stage--clear" : ""}`}>
-                  <SlideBody id={slide.id} pricingHref={pricingHref} />
+                  <SlideBody id={slide.id} />
                 </div>
               </motion.div>
             </AnimatePresence>
@@ -348,22 +357,16 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
             onPointerDown={(event) => event.stopPropagation()}
           >
             <span className="ritrova__menu-mark" aria-hidden="true" />
-            {SLIDES.map((page, pageIndex) =>
-              page.id === "pricing" && pageIndex === index && pricingHref ? (
-                <a key={page.id} href={pricingHref} aria-current="page">
-                  {page.label}
-                </a>
-              ) : (
-                <button
-                  key={page.id}
-                  type="button"
-                  aria-current={pageIndex === index ? "true" : undefined}
-                  onClick={() => settle(pageIndex)}
-                >
-                  {page.label}
-                </button>
-              ),
-            )}
+            {SLIDES.map((page, pageIndex) => (
+              <button
+                key={page.id}
+                type="button"
+                aria-current={pageIndex === index ? "true" : undefined}
+                onClick={() => settle(pageIndex)}
+              >
+                {page.label}
+              </button>
+            ))}
           </nav>
         </div>
         <div ref={markRef} className="ritrova__mark" aria-hidden="true">
@@ -375,7 +378,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   );
 }
 
-function SlideBody({ id, pricingHref }: { id: string; pricingHref?: string }) {
+function SlideBody({ id }: { id: string }) {
   if (id === "line") return <Line />;
   if (id === "position") return <Position />;
   if (id === "midas") return <Midas />;
@@ -383,8 +386,7 @@ function SlideBody({ id, pricingHref }: { id: string; pricingHref?: string }) {
   if (id === "start") return <Start />;
   if (id === "windfall") return <Windfall />;
   if (id === "after") return <After />;
-  if (id === "materials") return <Materials />;
-  return <Pricing href={pricingHref} />;
+  return <Materials />;
 }
 
 function Eyebrow({ children }: { children: string }) {
@@ -576,18 +578,3 @@ function Materials() {
   );
 }
 
-function Pricing({ href }: { href?: string }) {
-  return (
-    <>
-      <Eyebrow>Next</Eyebrow>
-      <h1>The pricing follows.</h1>
-      {href ? (
-        <a className="ritrova__go" href={href}>
-          Open the pricing
-        </a>
-      ) : (
-        <p>The pricing sheet is the page after this one.</p>
-      )}
-    </>
-  );
-}

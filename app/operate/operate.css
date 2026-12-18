@@ -404,7 +404,7 @@
   margin: 0;
   gap: 0;
   /* The page ends above the nav, so half that nav height meets the viewport. */
-  transform: translateY(calc(-50% + (9 * 18px) / 2));
+  transform: translateY(calc(-50% + (8 * 18px) / 2));
   pointer-events: auto;
 }
 

@@ -273,14 +273,45 @@ async function readPresentationKey(dealId: string): Promise<string | null> {
   }
 }
 
+let presentationColumn = false;
+
 async function presentationColumnReady(): Promise<boolean> {
+  if (presentationColumn) return true;
   const db = getDb();
   try {
+    await db.execute(sql`alter table deals add column if not exists presentation_key text`);
+    presentationColumn = true;
+    return true;
+  } catch {
+    // The role may not be allowed to add the column. A later select still tells us if it is there.
+  }
+  try {
     await db.execute(sql`select presentation_key from deals limit 0`);
+    presentationColumn = true;
     return true;
   } catch (error) {
     if (missingPresentationColumn(error)) return false;
     throw error;
+  }
+}
+
+export async function ritrovaPricingHref(): Promise<string | null> {
+  if (!process.env.DATABASE_URL) return null;
+  try {
+    if (!(await presentationColumnReady())) return null;
+    const db = getDb();
+    const keyed = await db.execute<{ token: string }>(
+      sql`select token from deals where presentation_key = 'ritrova' order by company_name asc limit 1`,
+    );
+    if (keyed[0]?.token) return `/operate/d/${keyed[0].token}/pricing`;
+    const named = await db.execute<{ id: string; token: string }>(
+      sql`select id, token from deals where lower(company_name) like '%ritrova%' order by id asc limit 2`,
+    );
+    if (named.length !== 1 || !named[0]) return null;
+    await db.execute(sql`update deals set presentation_key = 'ritrova' where id = ${named[0].id} and presentation_key is null`);
+    return `/operate/d/${named[0].token}/pricing`;
+  } catch {
+    return null;
   }
 }
 
