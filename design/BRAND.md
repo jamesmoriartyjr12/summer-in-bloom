@@ -25,6 +25,8 @@ Orange and lime match in both places. Ink differs by one digit. Do not invent a 
 
 The logo appears only in Ink, Paper, or Orange. Orange mark on light backgrounds. Paper mark on orange or ink backgrounds. Minimum digital width of the mark is 60px. Clearspace on every side is the height and width of the mark. Do not redraw, reweight, or re-space the wordmark.
 
+The logo files, the fonts, and the AI brief are the resources page: https://bloom-brandhub.vercel.app/resources. The mark, the wordmark, and the lockups are those files. The name is the wordmark artwork. It is not retyped in Manifold, Archivo, or JetBrains Mono.
+
 ## Type
 
 - Headlines: Manifold Extended Heavy, all caps, tracking about -2%, line-height about 110–120%.

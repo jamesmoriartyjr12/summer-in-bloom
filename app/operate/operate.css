@@ -1,0 +1,622 @@
+/*
+  shadcn tokens for Operate. They sit on :root only while this stylesheet is loaded,
+  which is the operate layout. The marketing page does not import it.
+  Paper #FAF6EC, ink #070F18, orange #FA4C1F.
+*/
+:root {
+  --background: 43 58% 95%;
+  --foreground: 212 55% 6%;
+  --card: 43 58% 95%;
+  --card-foreground: 212 55% 6%;
+  --popover: 43 58% 95%;
+  --popover-foreground: 212 55% 6%;
+  --primary: 212 55% 6%;
+  --primary-foreground: 43 58% 95%;
+  --secondary: 40 28% 91%;
+  --secondary-foreground: 212 55% 6%;
+  --muted: 40 28% 91%;
+  --muted-foreground: 30 8% 38%;
+  --accent: 12 96% 55%;
+  --accent-foreground: 43 58% 95%;
+  --destructive: 12 96% 55%;
+  --destructive-foreground: 43 58% 95%;
+  --border: 40 16% 82%;
+  --input: 40 12% 72%;
+  --ring: 12 96% 55%;
+  --radius: 0.25rem;
+  --sidebar: 212 55% 6%;
+  --sidebar-foreground: 43 58% 95%;
+  --sidebar-primary: 12 96% 55%;
+  --sidebar-primary-foreground: 43 58% 95%;
+  --sidebar-accent: 212 32% 12%;
+  --sidebar-accent-foreground: 43 58% 95%;
+  --sidebar-border: 212 24% 18%;
+  --sidebar-ring: 12 96% 55%;
+}
+
+.operate {
+  min-height: 100vh;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-archivo), sans-serif;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.operate-label {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ritrova {
+  --ritrova-ink: #070f18;
+  --ritrova-paper: #faf6ec;
+  --ritrova-orange: #fa4c1f;
+  --ritrova-travel: 0.65s;
+  --ritrova-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ritrova-clear: clamp(300px, 32vw, 420px);
+  --ritrova-object: min(720px, 48vw, calc(100vh - 260px));
+  --ritrova-object-right: max(16px, 2vw);
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ritrova-paper);
+  color: var(--ritrova-ink);
+  transition: color var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.ritrova--ink {
+  background: var(--ritrova-ink);
+  color: var(--ritrova-paper);
+}
+
+.ritrova--orange {
+  background: var(--ritrova-orange);
+  color: var(--ritrova-paper);
+}
+
+.ritrova__count,
+.ritrova__eyebrow,
+.ritrova__nav {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ritrova__count {
+  margin: 0;
+}
+
+.ritrova__sheet {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  transform: translateY(100%);
+  transition: transform var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.ritrova__ground {
+  position: absolute;
+  inset: 0;
+  background: var(--ritrova-orange);
+}
+
+.ritrova__frame {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(24px, 4vw, 48px);
+  box-sizing: border-box;
+  touch-action: none;
+}
+
+.ritrova__story {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+}
+
+.ritrova__object {
+  position: absolute;
+  z-index: 1;
+  right: var(--ritrova-object-right);
+  width: var(--ritrova-object);
+  aspect-ratio: 1;
+  top: 50%;
+  transform: translateY(calc(-50% - 36px));
+  pointer-events: none;
+}
+
+.ritrova__object canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ritrova__object video {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 980px) {
+  .ritrova {
+    --ritrova-clear: 0px;
+  }
+
+  .ritrova__object {
+    display: none;
+  }
+
+  .ritrova__list:not(.ritrova__deliverables) {
+    width: auto;
+  }
+}
+
+.ritrova__page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.ritrova__page--paper {
+  color: var(--ritrova-ink);
+}
+
+.ritrova__page--ink,
+.ritrova__page--orange {
+  color: var(--ritrova-paper);
+}
+
+.ritrova--open .ritrova__sheet {
+  transform: translateY(0);
+}
+
+.ritrova__mark {
+  position: absolute;
+  z-index: 2;
+  top: clamp(24px, 4vw, 48px);
+  right: clamp(24px, 4vw, 48px);
+  width: 60px;
+  height: 60px;
+  pointer-events: none;
+}
+
+.ritrova__mark img {
+  position: absolute;
+  inset: 0;
+  width: 60px;
+  height: 60px;
+  opacity: 0;
+  transition: opacity var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.ritrova__mark img.is-on {
+  opacity: 1;
+}
+
+.ritrova-film {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  background: #fef8f1;
+  pointer-events: none;
+  transform: translateY(0);
+  transition: transform var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.ritrova--open .ritrova-film {
+  transform: translateY(-100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritrova,
+  .ritrova-film,
+  .ritrova__sheet,
+  .ritrova__mark img {
+    transition: none;
+  }
+
+  .ritrova-film {
+    transform: translateY(-100%);
+  }
+
+  .ritrova__sheet {
+    transform: none;
+  }
+}
+
+.ritrova-film__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.22);
+  transform-origin: center center;
+}
+
+.ritrova__stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 24px 0 8px;
+}
+
+.ritrova__stage--clear {
+  padding-right: var(--ritrova-clear);
+}
+
+.ritrova__stage--clear:has(> .ritrova__list) {
+  padding-right: 0;
+}
+
+.ritrova__eyebrow {
+  margin: 0 0 20px;
+  color: var(--ritrova-orange);
+}
+
+.ritrova--orange .ritrova__eyebrow,
+.ritrova__page--orange .ritrova__eyebrow {
+  color: var(--ritrova-paper);
+  opacity: 0.72;
+}
+
+.ritrova h1,
+.ritrova__display {
+  margin: 0;
+  font-family: var(--font-archivo), sans-serif;
+  font-size: clamp(40px, 6vw, 76px);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+.ritrova h1.ritrova__display {
+  max-width: 11em;
+  font-size: clamp(44px, 5.4vw, 80px);
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.ritrova__display span {
+  color: var(--ritrova-orange);
+}
+
+.ritrova h1 {
+  max-width: 22ch;
+}
+
+.ritrova p,
+.ritrova li {
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.4;
+}
+
+.ritrova__deck,
+.ritrova__stage > p {
+  max-width: 36rem;
+  margin: 28px 0 0;
+}
+
+.ritrova__stage > p + p {
+  margin-top: 16px;
+}
+
+.ritrova__pair,
+.ritrova__list {
+  display: grid;
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ritrova__list:not(.ritrova__deliverables) {
+  width: calc(
+    100vw - var(--ritrova-object-right) - var(--ritrova-object) + 44px -
+      max(clamp(24px, 4vw, 48px), (100vw - 1180px) / 2)
+  );
+  max-width: 100%;
+}
+
+.ritrova__pair {
+  grid-template-columns: 1fr;
+  gap: 0;
+  max-width: 36rem;
+}
+
+.ritrova__pair li,
+.ritrova__list li {
+  margin: 0;
+}
+
+.ritrova__pair li {
+  padding: 18px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.ritrova__pair li p {
+  margin: 0;
+}
+
+.ritrova__pair span,
+.ritrova__list span {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ritrova-orange);
+}
+
+.ritrova__list li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 2.5rem;
+  align-items: baseline;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.ritrova__list li:has(span) span {
+  margin: 0;
+}
+
+.ritrova__list li:not(:has(span)) {
+  display: block;
+  grid-template-columns: none;
+}
+
+.ritrova .ritrova__deliverables {
+  --deliverable-pad: clamp(24px, 4vw, 48px);
+  position: absolute;
+  top: 50%;
+  left: max(0px, calc((100% - 1180px) / 2));
+  width: min(100%, 36rem);
+  margin: 0;
+  gap: 0;
+  /* The page ends above the nav, so half that nav height meets the viewport. */
+  transform: translateY(calc(-50% + (9 * 18px) / 2));
+  pointer-events: auto;
+}
+
+.ritrova .ritrova__deliverables li {
+  display: block;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ritrova .ritrova__deliverables li:first-child button {
+  border-top: 0;
+}
+
+.ritrova .ritrova__deliverables button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  row-gap: 10px;
+  align-items: start;
+  width: 100%;
+  margin: 0;
+  padding: 28px 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (max-width: 980px) {
+  .ritrova .ritrova__deliverables {
+    width: 100%;
+  }
+}
+
+.ritrova .ritrova__deliverables button::before {
+  content: "";
+  position: absolute;
+  left: var(--x, 0px);
+  top: -1px;
+  width: 72px;
+  height: 2px;
+  background: var(--ritrova-orange);
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ritrova .ritrova__deliverables button:hover::before {
+  opacity: 1;
+}
+
+.ritrova__cursor {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.ritrova__cursor.is-on {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ritrova .ritrova__deliverables,
+  .ritrova .ritrova__deliverables button {
+    cursor: none;
+  }
+}
+
+.ritrova .ritrova__deliverables button:hover,
+.ritrova .ritrova__deliverables button:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--ritrova-ink) 8%, var(--ritrova-paper));
+}
+
+.ritrova .ritrova__deliverables button[aria-expanded="true"] {
+  border-top-color: var(--ritrova-orange);
+}
+
+
+.ritrova .ritrova__deliverables .ritrova__deliverable-name {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 28px);
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: var(--ritrova-ink);
+}
+
+.ritrova .ritrova__deliverables .ritrova__deliverable-note {
+  display: block;
+  justify-self: stretch;
+  margin: 0;
+  font-family: var(--font-archivo), sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-align: left;
+  text-transform: none;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+.ritrova__go {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 32px;
+  padding: 14px 22px;
+  background: var(--ritrova-orange);
+  color: var(--ritrova-paper);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.ritrova__nav {
+  --index: 0;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-end;
+  gap: 0;
+}
+
+.ritrova__nav button,
+.ritrova__nav a {
+  height: 18px;
+  padding: 0 0 0 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 18px;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0.42;
+}
+
+.ritrova__nav [aria-current] {
+  opacity: 1;
+}
+
+.ritrova__menu-mark {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 8px;
+  height: 1px;
+  background: currentColor;
+  transform: translateY(calc(var(--index) * 18px));
+  transition: transform 0.48s var(--ritrova-ease);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritrova__menu-mark,
+  .ritrova__deliverables button,
+  .ritrova__deliverable-note {
+    transition: none;
+  }
+
+  .ritrova .ritrova__deliverables button::before,
+  .ritrova__cursor {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ritrova__stage {
+    overflow-y: auto;
+    justify-content: safe center;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .ritrova__pair {
+    grid-template-columns: 1fr;
+  }
+
+  .ritrova__list li,
+  .ritrova__list li:has(span) {
+    display: block;
+  }
+
+  .ritrova__list span {
+    margin-bottom: 6px;
+  }
+
+  .ritrova .ritrova__deliverables button {
+    grid-template-columns: 1fr;
+    row-gap: 8px;
+    padding-top: 22px;
+    padding-bottom: 22px;
+  }
+}
