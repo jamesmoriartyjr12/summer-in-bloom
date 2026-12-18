@@ -204,12 +204,12 @@ button.operate-letter__option:focus-visible {
   gap: 14px;
 }
 .operate-letter__option-week {
-  display: inline-flex;
+  display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: flex-end;
   gap: 8px 28px;
-  margin-left: auto;
 }
 .operate-letter__option-term {
   font-size: 26px;
@@ -309,6 +309,9 @@ button.operate-letter__option:focus-visible {
   grid-column: -2;
 }
 .operate-letter__service {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 20px;
   font-weight: 600;
   line-height: 1.3;
@@ -623,6 +626,7 @@ function TermOption({
           ) : null}
           {selected ? <span className="operate-letter__mono operate-letter__picked">Selected</span> : null}
         </span>
+        <span className="operate-letter__mono">{termDates(term)}</span>
         <span className="operate-letter__option-week">
           {renderHours ? renderHours(term) : <span className="operate-letter__hours">{hours} hrs / week</span>}
           {lead && leadOption ? (
@@ -649,7 +653,6 @@ function TermOption({
             </Figure>
           ) : null}
         </span>
-        <span className="operate-letter__mono">{termDates(term)}</span>
       </span>
       <span className="operate-letter__table">
         {term.lines.map((line, i) => (

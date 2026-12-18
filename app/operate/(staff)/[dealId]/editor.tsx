@@ -807,13 +807,15 @@ export function Editor({ deal }: { deal: EditorDeal }) {
           {approved ? (
             approved.name
           ) : (
-            <GrowingText
-              label={`Service name, line ${index + 1}, ${term.label.toLowerCase()}`}
-              value={row.serviceName}
-              placeholder="Service"
-              className="text-inherit"
-              onChange={(serviceName) => patchLine(index, { serviceName })}
-            />
+            <span className="min-w-0 flex-1">
+              <GrowingText
+                label={`Service name, line ${index + 1}, ${term.label.toLowerCase()}`}
+                value={row.serviceName}
+                placeholder="Service"
+                className="text-inherit"
+                onChange={(serviceName) => patchLine(index, { serviceName })}
+              />
+            </span>
           )}
           {remove}
         </span>
