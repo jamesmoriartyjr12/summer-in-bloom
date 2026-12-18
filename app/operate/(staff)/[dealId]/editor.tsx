@@ -73,7 +73,9 @@ import { isIsoDate } from "@/lib/operate/dates";
 import { contactFullName } from "@/lib/operate/linkedin";
 import { createDealAction, lookupLinkedInAction, saveDealAction } from "@/app/operate/actions";
 import { HEADER_ACTIONS_ID } from "../shell";
+import { isBuiltPresentationKey } from "@/content/presentations/keys";
 import { OPERATE_SERVICES } from "@/content/operate-services";
+import { storedPresentationKey } from "@/lib/operate/presentation";
 import { approvedService, serviceDescription } from "@/lib/operate/services";
 
 // A deal with an empty id and token has not been saved yet.
@@ -102,6 +104,7 @@ export type EditorDeal = {
   selectedTerm: ClientTerm | null;
   selectedEquityCents: number;
   packageRequestedAt?: string | null;
+  presentationKey: string;
   lines: ServiceLine[];
 };
 
@@ -136,6 +139,7 @@ type Fields = {
   cashFloorDollars: string;
   hourlyCostDollars: string;
   equityCents: number;
+  presentationKey: string;
   lines: LineFields[];
 };
 
@@ -182,8 +186,14 @@ function initialFields(deal: EditorDeal): Fields {
     cashFloorDollars: centsToDollars(deal.cashFloorCents),
     hourlyCostDollars: deal.hourlyCostCents === null ? "" : centsToDollars(deal.hourlyCostCents),
     equityCents: deal.selectedEquityCents,
+    presentationKey: deal.presentationKey,
     lines: deal.lines.map(lineFields),
   };
+}
+
+function unbuiltPresentation(raw: string): boolean {
+  const stored = storedPresentationKey(raw);
+  return stored.ok && stored.value !== null && !isBuiltPresentationKey(stored.value);
 }
 
 function floorCents(fields: Fields): number {
@@ -264,6 +274,7 @@ function toFormData(fields: Fields, blocks: LetterBlock[]): FormData {
   data.set("cashFloorDollars", fields.cashFloorDollars);
   data.set("hourlyCostDollars", fields.hourlyCostDollars);
   data.set("equityCents", String(fields.equityCents));
+  data.set("presentationKey", fields.presentationKey);
   if (fields.equityEnabled) data.set("equityEnabled", "on");
   data.set("lineCount", String(fields.lines.length));
   fields.lines.forEach((row, index) => {
@@ -1020,6 +1031,21 @@ export function Editor({ deal }: { deal: EditorDeal }) {
             {floor < MIN_CASH_RATE_CENTS ? (
               <p role="alert" className="text-xs text-orange">
                 Under Bloom&rsquo;s {formatDollars(MIN_CASH_RATE_CENTS)}/hr floor. Keep this for deals James has approved.
+              </p>
+            ) : null}
+            <Field
+              label="Presentation"
+              note="The customer link opens this first. Leave it blank to open the pricing."
+            >
+              <Input
+                value={fields.presentationKey}
+                onChange={(event) => patch({ presentationKey: event.target.value })}
+                placeholder="ritrova"
+              />
+            </Field>
+            {unbuiltPresentation(fields.presentationKey) ? (
+              <p className="text-xs text-muted-foreground">
+                Nothing is built for this name yet. The customer link opens the pricing.
               </p>
             ) : null}
             <Field label="Hourly cost ($)">

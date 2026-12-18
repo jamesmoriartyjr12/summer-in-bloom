@@ -68,7 +68,7 @@ const storyVariants = {
   }),
 };
 
-export function RitrovaPresentation({ pricingHref }: { pricingHref?: string }) {
+export function RitrovaPresentation({ pricingHref }: { companyName?: string; pricingHref?: string }) {
   const [index, setIndex] = useState(0);
   const [intro, setIntro] = useState(true);
   const [dir, setDir] = useState(1);

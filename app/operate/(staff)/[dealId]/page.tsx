@@ -51,6 +51,7 @@ export default async function DealEditorPage({ params }: { params: { dealId: str
     selectedTerm: deal.selectedTerm,
     selectedEquityCents: deal.selectedEquityCents,
     packageRequestedAt: deal.packageRequestedAt,
+    presentationKey: deal.presentationKey ?? "",
     lines: deal.lines,
   };
 

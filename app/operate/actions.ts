@@ -135,6 +135,7 @@ function parseDraft(formData: FormData): DealDraft | { error: string } {
     cashFloorCents,
     hourlyCostCents,
     equityCents: Number.isInteger(equityCents) ? equityCents : 0,
+    presentationKey: text(formData, "presentationKey"),
     lines,
   };
 }

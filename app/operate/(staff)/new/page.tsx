@@ -44,6 +44,7 @@ export default async function NewDealPage() {
     hourlyCostCents: null,
     selectedTerm: null,
     selectedEquityCents: 0,
+    presentationKey: "",
     lines: [defaultLine(baseCents, "")],
   };
 

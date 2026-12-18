@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { asc, eq, gte, inArray } from "drizzle-orm";
+import { asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import {
   baseRateCents,
@@ -35,6 +35,7 @@ import {
   type ValuationBasis,
 } from "./equity";
 import { baseRates, deals, packages } from "./schema";
+import { storedPresentationKey } from "./presentation";
 import { serviceDescription } from "./services";
 
 const UUID_PATTERN =
@@ -66,6 +67,7 @@ export type DealRecord = {
   packageRequestedAt: string | null;
   hubspotContactId: string | null;
   hubspotDealId: string | null;
+  presentationKey: string | null;
   baseCents: number;
   lines: ServiceLine[];
 };
@@ -92,6 +94,7 @@ export type DealDraft = {
   cashFloorCents: number | null;
   hourlyCostCents: number | null;
   equityCents: number;
+  presentationKey: string | null;
   lines: LineDraft[];
 };
 
@@ -186,6 +189,7 @@ function toDealRecord(deal: DealRow, rows: PackageRow[], baseCents: number): Dea
     packageRequestedAt: deal.packageRequestedAt === null ? null : new Date(deal.packageRequestedAt).toISOString(),
     hubspotContactId: deal.hubspotContactId,
     hubspotDealId: deal.hubspotDealId,
+    presentationKey: null,
     baseCents,
     lines: dealLines(rows, baseCents),
   };
@@ -251,12 +255,43 @@ export async function saveBaseRate(
   return { ok: true };
 }
 
+function missingPresentationColumn(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes("presentation_key") && message.includes("does not exist");
+}
+
+async function readPresentationKey(dealId: string): Promise<string | null> {
+  const db = getDb();
+  try {
+    const rows = await db.execute<{ presentation_key: string | null }>(
+      sql`select presentation_key from deals where id = ${dealId}`,
+    );
+    return rows[0]?.presentation_key ?? null;
+  } catch (error) {
+    if (missingPresentationColumn(error)) return null;
+    throw error;
+  }
+}
+
+async function presentationColumnReady(): Promise<boolean> {
+  const db = getDb();
+  try {
+    await db.execute(sql`select presentation_key from deals limit 0`);
+    return true;
+  } catch (error) {
+    if (missingPresentationColumn(error)) return false;
+    throw error;
+  }
+}
+
 async function readDeal(where: ReturnType<typeof eq>): Promise<DealRecord | null> {
   const db = getDb();
   const [deal] = await db.select().from(deals).where(where).limit(1);
   if (!deal) return null;
   const rows = await db.select().from(packages).where(eq(packages.dealId, deal.id));
-  return toDealRecord(deal, rows, await currentBaseCents());
+  const record = toDealRecord(deal, rows, await currentBaseCents());
+  record.presentationKey = await readPresentationKey(deal.id);
+  return record;
 }
 
 function draftError(input: DealDraft): string | null {
@@ -286,6 +321,8 @@ function draftError(input: DealDraft): string | null {
     const error = validateLine(line);
     if (error) return error;
   }
+  const presentation = storedPresentationKey(input.presentationKey);
+  if (!presentation.ok) return presentation.error;
   return null;
 }
 
@@ -425,6 +462,11 @@ export async function createDeal(
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const error = draftError(input);
   if (error) return { ok: false, error };
+  const presentation = storedPresentationKey(input.presentationKey);
+  if (!presentation.ok) return { ok: false, error: presentation.error };
+  if (presentation.value !== null && !(await presentationColumnReady())) {
+    return { ok: false, error: "The presentation field is not on the database yet." };
+  }
   const db = getDb();
   const id = crypto.randomUUID();
   const token = crypto.randomBytes(32).toString("base64url");
@@ -453,6 +495,9 @@ export async function createDeal(
       hourlyCostCents: input.hourlyCostCents,
       selectedEquityCents: draftStepCents(input),
     });
+    if (presentation.value !== null) {
+      await tx.execute(sql`update deals set presentation_key = ${presentation.value} where id = ${id}`);
+    }
     await tx.insert(packages).values(lineRows(id, input.lines, new Set()));
   });
   return { ok: true, id };
@@ -464,6 +509,13 @@ export async function saveDeal(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const error = draftError(input);
   if (error) return { ok: false, error };
+  const presentation = storedPresentationKey(input.presentationKey);
+  if (!presentation.ok) return { ok: false, error: presentation.error };
+  if (!(await presentationColumnReady())) {
+    if (presentation.value !== null) {
+      return { ok: false, error: "The presentation field is not on the database yet." };
+    }
+  }
   if (!isUuid(id)) return { ok: false, error: "Deal not found." };
 
   const db = getDb();
@@ -504,10 +556,14 @@ export async function saveDeal(
     selectedTerm,
     selectedEquityCents: draftStepCents(input),
   };
+  const writePresentation = await presentationColumnReady();
   await db.transaction(async (tx) => {
     await tx.delete(packages).where(eq(packages.dealId, id));
     await tx.insert(packages).values(lineRows(id, input.lines, knownIds));
     await tx.update(deals).set(dealUpdate).where(eq(deals.id, id));
+    if (writePresentation) {
+      await tx.execute(sql`update deals set presentation_key = ${presentation.value} where id = ${id}`);
+    }
   });
   return { ok: true };
 }
