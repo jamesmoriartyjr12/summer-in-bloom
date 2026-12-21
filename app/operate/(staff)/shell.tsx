@@ -106,7 +106,7 @@ export function OperateShell({
               {BUILT_PRESENTATION_KEYS.map((key) => (
                 <SidebarMenuItem key={key}>
                   <SidebarMenuButton asChild className={railItem}>
-                    <a href={`/operate/d/${key}`}>
+                    <a href={`/${key}`}>
                       <Presentation aria-hidden="true" />
                       <span>{presentationName(key)}</span>
                     </a>
