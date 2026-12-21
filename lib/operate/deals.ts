@@ -301,7 +301,7 @@ async function presentationColumnReady(): Promise<boolean> {
   }
 }
 
-export async function ritrovaPricingHref(): Promise<string | null> {
+async function ritrovaDealId(): Promise<string | null> {
   if (!process.env.DATABASE_URL) return null;
   try {
     const db = getDb();
@@ -314,15 +314,26 @@ export async function ritrovaPricingHref(): Promise<string | null> {
         sql`update deals set presentation_key = 'ritrova' where id = ${match.id} and presentation_key is null`,
       );
     }
-    if (match) return `/operate/${match.id}`;
+    if (match) return match.id;
     if (!(await presentationColumnReady())) return null;
     const keyed = await db.execute<{ id: string }>(
       sql`select id from deals where presentation_key = 'ritrova' order by company_name asc limit 1`,
     );
-    return keyed[0]?.id ? `/operate/${keyed[0].id}` : null;
+    return keyed[0]?.id ?? null;
   } catch {
     return null;
   }
+}
+
+export async function getRitrovaDeal(): Promise<DealRecord | null> {
+  const id = await ritrovaDealId();
+  if (!id) return null;
+  return getDeal(id);
+}
+
+export async function ritrovaPricingHref(): Promise<string | null> {
+  const id = await ritrovaDealId();
+  return id ? "/ritrova/pricing" : null;
 }
 
 async function readDeal(where: ReturnType<typeof eq>): Promise<DealRecord | null> {
