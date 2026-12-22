@@ -216,6 +216,28 @@
   opacity: 1;
 }
 
+.operate-open {
+  --ritrova-travel: 0.65s;
+  --ritrova-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  min-height: var(--ritrova-vh, 100dvh);
+  background: #faf6ec;
+}
+
+.operate-open:not(.operate-open--ready) {
+  height: var(--ritrova-vh, 100dvh);
+  overflow: hidden;
+}
+
+.operate-open__sheet {
+  transform: translateY(100%);
+  transition: transform var(--ritrova-travel) var(--ritrova-ease);
+}
+
+.operate-open--ready .operate-open__sheet {
+  transform: none;
+}
+
+.operate-film,
 .ritrova-film {
   position: fixed;
   z-index: 20;
@@ -228,6 +250,7 @@
   transition: transform var(--ritrova-travel) var(--ritrova-ease);
 }
 
+.operate-open--ready .operate-film,
 .ritrova--open .ritrova-film {
   transform: translateY(-100%);
 }
@@ -236,19 +259,24 @@
   .ritrova,
   .ritrova-film,
   .ritrova__sheet,
-  .ritrova__mark img {
+  .ritrova__mark img,
+  .operate-open__sheet,
+  .operate-film {
     transition: none;
   }
 
-  .ritrova-film {
+  .ritrova-film,
+  .operate-film {
     transform: translateY(-100%);
   }
 
-  .ritrova__sheet {
+  .ritrova__sheet,
+  .operate-open__sheet {
     transform: none;
   }
 }
 
+.operate-film__video,
 .ritrova-film__video {
   position: absolute;
   inset: 0;

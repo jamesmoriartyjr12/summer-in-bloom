@@ -72,6 +72,7 @@ import { HEADER_ACTIONS_ID } from "../shell";
 import { isBuiltPresentationKey } from "@/content/presentations/keys";
 import { OPERATE_SERVICES } from "@/content/operate-services";
 import { presentationToOpen, storedPresentationKey } from "@/lib/operate/presentation";
+import { publicClientPath } from "@/lib/operate/public-path";
 import { approvedService, serviceDescription } from "@/lib/operate/services";
 
 // A deal with an empty id and token has not been saved yet.
@@ -665,7 +666,7 @@ export function Editor({ deal }: { deal: EditorDeal }) {
   );
   const floor = floorCents(fields);
   const dirty = JSON.stringify([fields, blocks]) !== saved;
-  const link = `${origin}/operate/d/${deal.token}`;
+  const link = `${origin}${publicClientPath(fields.companyName, deal.token)}`;
   const presentationKey = presentationToOpen(fields.presentationKey);
 
   function patch(next: Partial<Fields>) {
@@ -1090,7 +1091,7 @@ export function Editor({ deal }: { deal: EditorDeal }) {
                 </Button>
                 <Button asChild variant="outline" size="sm" className="size-9 px-0">
                   <a
-                    href={`/operate/d/${deal.token}`}
+                    href={publicClientPath(fields.companyName, deal.token)}
                     target="_blank"
                     rel="noreferrer"
                     aria-label="Open as client"

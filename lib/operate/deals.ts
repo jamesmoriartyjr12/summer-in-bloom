@@ -336,6 +336,30 @@ export async function ritrovaPricingHref(): Promise<string | null> {
   return id ? "/ritrova/pricing" : null;
 }
 
+async function coletteDealId(): Promise<string | null> {
+  if (!process.env.DATABASE_URL) return null;
+  try {
+    const db = getDb();
+    const named = await db.execute<{ id: string }>(
+      sql`select id from deals where lower(company_name) like '%colette%' order by id asc limit 2`,
+    );
+    return named.length === 1 ? named[0].id : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getColetteDeal(): Promise<DealRecord | null> {
+  const id = await coletteDealId();
+  if (!id) return null;
+  return getDeal(id);
+}
+
+export async function colettePublicHref(dealId: string): Promise<string | null> {
+  const id = await coletteDealId();
+  return id === dealId ? "/colette" : null;
+}
+
 async function readDeal(where: ReturnType<typeof eq>): Promise<DealRecord | null> {
   const db = getDb();
   const [deal] = await db.select().from(deals).where(where).limit(1);

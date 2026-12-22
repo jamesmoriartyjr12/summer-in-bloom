@@ -26,35 +26,6 @@ const SLIDES: { id: string; tone: Tone; label: string }[] = [
   { id: "materials", tone: "paper", label: "Ecosystem" },
 ];
 
-/** Source time when the flowers have taken the mark. Playback is faster than realtime. */
-const CUT = 6.45;
-const RATE = 3.8;
-/** Safari advances the clock past 2× and leaves the first frame on screen. */
-const WEBKIT_RATE = 2;
-
-function isIOS() {
-  const ua = navigator.userAgent;
-  if (/iP(hone|ad|od)/.test(ua) || /CriOS|FxiOS|EdgiOS/.test(ua)) return true;
-  if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true;
-  // Unfolded iPhone Duo Safari asks for the desktop site and identifies as a Mac.
-  return navigator.vendor === "Apple Computer, Inc." && window.matchMedia("(pointer: coarse)").matches;
-}
-
-function filmRate() {
-  // Apple documents that iOS cannot set playbackRate on a video element.
-  if (isIOS()) return 1;
-  return navigator.vendor === "Apple Computer, Inc." ? WEBKIT_RATE : RATE;
-}
-
-function setFilmRate(video: HTMLVideoElement, rate: number) {
-  try {
-    video.defaultPlaybackRate = rate;
-    video.playbackRate = rate;
-  } catch {
-    // iOS can refuse a rate other than 1. The film still plays.
-  }
-}
-
 const TONE_RGB: Record<Tone, [number, number, number]> = {
   paper: [0xfa, 0xf6, 0xec],
   ink: [0x07, 0x0f, 0x18],
@@ -94,18 +65,13 @@ const storyVariants = {
 
 export function RitrovaPresentation({ pricingHref }: { companyName?: string; pricingHref?: string }) {
   const [index, setIndex] = useState(0);
-  const [intro, setIntro] = useState(true);
   const [dir, setDir] = useState(1);
   const [menuOpen, setMenuOpen] = useState(false);
-  const filmRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const ended = useRef(false);
   const [turn, setTurn] = useState(0);
   const indexRef = useRef(0);
-  const introRef = useRef(true);
   const menuOpenRef = useRef(false);
   const dragRef = useRef({ active: false, pointer: -1, startX: 0, startY: 0, startT: 0, moved: false, dy: 0 });
   const prefersReduce = useReducedMotion();
@@ -113,7 +79,6 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   const last = SLIDES.length - 1;
   const slide = SLIDES[index];
   indexRef.current = index;
-  introRef.current = intro;
   menuOpenRef.current = menuOpen;
 
   const paint = useCallback((tone: Tone, withMotion: boolean) => {
@@ -167,7 +132,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       setMenuOpen(false);
       return;
     }
-    if (introRef.current || event.pointerType === "touch") return;
+    if (event.pointerType === "touch") return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if ((event.target as HTMLElement).closest("button, a")) return;
     dragRef.current = {
@@ -234,7 +199,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       setMenuOpen(false);
       return;
     }
-    if (introRef.current || event.touches.length !== 1) return;
+    if (event.touches.length !== 1) return;
     if ((event.target as HTMLElement).closest("button, a")) return;
     const touch = event.touches[0];
     dragRef.current = {
@@ -292,18 +257,6 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     go(next);
   }, [go]);
 
-  const endFilm = useCallback(() => {
-    if (ended.current) return;
-    ended.current = true;
-    const film = filmRef.current;
-    const video = videoRef.current;
-    video?.pause();
-    if (film && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      film.style.transition = "none";
-    }
-    setIntro(false);
-  }, []);
-
   useEffect(() => {
     const root = document.documentElement;
     const fit = () => {
@@ -323,52 +276,6 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   }, []);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (reduce) {
-      endFilm();
-      return;
-    }
-
-    const rate = filmRate();
-    video.muted = true;
-    video.playsInline = true;
-    setFilmRate(video, rate);
-    let raf = 0;
-    const watch = () => {
-      if (video.currentTime >= CUT) {
-        endFilm();
-        return;
-      }
-      raf = requestAnimationFrame(watch);
-    };
-    const start = () => {
-      video.play().then(() => {
-        setFilmRate(video, rate);
-        if (!raf) raf = requestAnimationFrame(watch);
-      }).catch(() => {
-        // A phone can refuse autoplay. Keep the poster up until the timeout leaves.
-      });
-    };
-    // iOS Safari does not preload, so canplay never fires until play() starts the load.
-    start();
-    video.addEventListener("canplay", start);
-    video.addEventListener("loadeddata", start);
-    video.addEventListener("error", endFilm);
-    // iOS Safari can seek the film and never fire seeked, which left the story covered.
-    const timer = window.setTimeout(endFilm, Math.max(2600, Math.round((CUT / rate) * 1000) + 900));
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-      video.removeEventListener("canplay", start);
-      video.removeEventListener("loadeddata", start);
-      video.removeEventListener("error", endFilm);
-    };
-  }, [endFilm]);
-
-  useEffect(() => {
     const mark = markRef.current;
     if (!turn || !mark) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -385,7 +292,6 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (intro) return;
       if (event.key === "Escape" && menuOpen) {
         event.preventDefault();
         setMenuOpen(false);
@@ -405,14 +311,14 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, settle, index, intro, menuOpen]);
+  }, [go, settle, index, menuOpen]);
 
   useEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
     let locked = false;
     const onWheel = (event: WheelEvent) => {
-      if (introRef.current || menuOpenRef.current || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || Math.abs(event.deltaY) < 16) return;
+      if (menuOpenRef.current || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || Math.abs(event.deltaY) < 16) return;
       event.preventDefault();
       if (locked) return;
       locked = true;
@@ -427,7 +333,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
 
   return (
     <section
-      className={`ritrova ritrova--${slide.tone}${intro ? "" : " ritrova--open"}`}
+      className={`ritrova ritrova--${slide.tone} ritrova--open`}
       style={{
         "--ritrova-travel": `${headerTravel.duration}s`,
         "--ritrova-ease": `cubic-bezier(${headerTravel.ease.join(", ")})`,
@@ -436,24 +342,8 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       aria-label="Ritrova"
     >
       <noscript>
-        <style>{`.ritrova-film{display:none}.ritrova__sheet{transform:none}`}</style>
+        <style>{`.ritrova__sheet{transform:none}`}</style>
       </noscript>
-      <div ref={filmRef} className="ritrova-film" aria-hidden={intro ? undefined : true}>
-        <video
-          ref={videoRef}
-          className="ritrova-film__video"
-          muted
-          playsInline
-          autoPlay
-          preload="auto"
-          poster="/brand/glyph-poster.jpg"
-          aria-label="Bloom glyph"
-          onEnded={endFilm}
-          onError={endFilm}
-        >
-          <source src="/brand/bloom-glyph.mp4" type="video/mp4" />
-        </video>
-      </div>
       <div className="ritrova__sheet">
         <div ref={groundRef} className="ritrova__ground" />
         <div

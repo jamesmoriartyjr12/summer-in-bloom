@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ExternalLink, Link2, MoreHorizontal, PencilLine, Presentation } from "lucide-react";
+import { publicClientPath } from "@/lib/operate/public-path";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,7 +25,7 @@ export function DealMenu({
   presentationKey?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
-  const clientPath = `/operate/d/${token}`;
+  const clientPath = publicClientPath(companyName, token);
 
   async function copyLink() {
     try {

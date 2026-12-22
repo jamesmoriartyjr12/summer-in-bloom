@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OpeningFilm } from "@/components/operate/OpeningFilm";
 import { RitrovaPresentation } from "@/components/operate/RitrovaPresentation";
 import { ritrovaPricingHref } from "@/lib/operate/deals";
 
@@ -11,5 +12,9 @@ export const metadata: Metadata = {
 
 export default async function RitrovaPresentationPage() {
   const pricingHref = await ritrovaPricingHref();
-  return <RitrovaPresentation pricingHref={pricingHref ?? undefined} />;
+  return (
+    <OpeningFilm>
+      <RitrovaPresentation pricingHref={pricingHref ?? undefined} />
+    </OpeningFilm>
+  );
 }
