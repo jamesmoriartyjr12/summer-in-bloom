@@ -42,6 +42,10 @@ Reviews use `design/MOTION.md`. That file is the Motion install from Double Dutc
 
 ## Log
 
+### 2026-12-22 — Opening film on the customer link
+
+Every customer link opens on the Bloom glyph film, then the presentation or the pricing. The film plays once. `/colette` is Colette’s public pricing link, the same way `/ritrova` is Ritrova’s public deck. After the film, the page underneath comes up on the header travel. Pricing that follows a presentation does not play the film again. Chrome keeps 3.8×. Desktop Safari stays at 2×. A phone stays at 1×. The film still cuts when the flowers have taken the mark, and it still always leaves.
+
 ### 2026-12-22 — Ritrova opening film on iPhone Safari
 
 The opening film starts on iPhone Safari, including iPhone Duo. Safari on iOS does not load the film until playback starts, so the page asks it to play at once. Chrome keeps 3.8×. Desktop Safari stays at 2×. A phone stays at 1×. The film still cuts when the flowers have taken the mark, and it still always leaves.

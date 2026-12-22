@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { presentationFor } from "@/content/presentations";
-import { dealToLetter, getDealByToken } from "@/lib/operate/deals";
+import { OpeningFilm } from "@/components/operate/OpeningFilm";
+import { colettePublicHref, dealToLetter, getDealByToken } from "@/lib/operate/deals";
 import { presentationToOpen } from "@/lib/operate/presentation";
 import { CustomerLetter } from "./customer-letter";
 
@@ -17,13 +18,22 @@ export default async function CustomerDealPage({ params }: { params: { token: st
   const deal = await getDealByToken(params.token);
   if (!deal) notFound();
 
+  const coletteHref = await colettePublicHref(deal.id);
+  if (coletteHref) redirect(coletteHref);
+
   const key = presentationToOpen(deal.presentationKey);
   const Presentation = key ? presentationFor(key) : null;
   if (Presentation) {
     return (
-      <Presentation companyName={deal.companyName} pricingHref={`/operate/d/${params.token}/pricing`} />
+      <OpeningFilm>
+        <Presentation companyName={deal.companyName} pricingHref={`/operate/d/${params.token}/pricing`} />
+      </OpeningFilm>
     );
   }
 
-  return <CustomerLetter token={params.token} deal={dealToLetter(deal)} />;
+  return (
+    <OpeningFilm>
+      <CustomerLetter token={params.token} deal={dealToLetter(deal)} />
+    </OpeningFilm>
+  );
 }
