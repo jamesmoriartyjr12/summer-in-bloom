@@ -34,7 +34,10 @@ const WEBKIT_RATE = 2;
 
 function isIOS() {
   const ua = navigator.userAgent;
-  return /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (/iP(hone|ad|od)/.test(ua) || /CriOS|FxiOS|EdgiOS/.test(ua)) return true;
+  if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true;
+  // Unfolded iPhone Duo Safari asks for the desktop site and identifies as a Mac.
+  return navigator.vendor === "Apple Computer, Inc." && window.matchMedia("(pointer: coarse)").matches;
 }
 
 function filmRate() {
@@ -344,13 +347,15 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     const start = () => {
       video.play().then(() => {
         setFilmRate(video, rate);
-        raf = requestAnimationFrame(watch);
+        if (!raf) raf = requestAnimationFrame(watch);
       }).catch(() => {
         // A phone can refuse autoplay. Keep the poster up until the timeout leaves.
       });
     };
-    if (video.readyState >= 2) start();
-    else video.addEventListener("canplay", start, { once: true });
+    // iOS Safari does not preload, so canplay never fires until play() starts the load.
+    start();
+    video.addEventListener("canplay", start);
+    video.addEventListener("loadeddata", start);
     video.addEventListener("error", endFilm);
     // iOS Safari can seek the film and never fire seeked, which left the story covered.
     const timer = window.setTimeout(endFilm, Math.max(2600, Math.round((CUT / rate) * 1000) + 900));
@@ -358,6 +363,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       video.removeEventListener("canplay", start);
+      video.removeEventListener("loadeddata", start);
       video.removeEventListener("error", endFilm);
     };
   }, [endFilm]);
@@ -438,6 +444,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
           className="ritrova-film__video"
           muted
           playsInline
+          autoPlay
           preload="auto"
           poster="/brand/glyph-poster.jpg"
           aria-label="Bloom glyph"
