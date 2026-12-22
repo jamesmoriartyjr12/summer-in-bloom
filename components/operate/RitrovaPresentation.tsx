@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { chromeSnap, headerTravel } from "@/lib/motion";
@@ -71,6 +71,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   const [index, setIndex] = useState(0);
   const [intro, setIntro] = useState(true);
   const [dir, setDir] = useState(1);
+  const [menuOpen, setMenuOpen] = useState(false);
   const filmRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
@@ -80,6 +81,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   const [turn, setTurn] = useState(0);
   const indexRef = useRef(0);
   const introRef = useRef(true);
+  const menuOpenRef = useRef(false);
   const dragRef = useRef({ active: false, pointer: -1, startX: 0, startY: 0, startT: 0, moved: false, dy: 0 });
   const prefersReduce = useReducedMotion();
   reduceMotion = !!prefersReduce;
@@ -87,6 +89,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   const slide = SLIDES[index];
   indexRef.current = index;
   introRef.current = intro;
+  menuOpenRef.current = menuOpen;
 
   const paint = useCallback((tone: Tone, withMotion: boolean) => {
     const ground = groundRef.current;
@@ -106,6 +109,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     const value = Math.min(last, Math.max(0, next));
     const from = indexRef.current;
     if (value === from) {
+      setMenuOpen(false);
       paint(SLIDES[from].tone, true);
       return;
     }
@@ -114,6 +118,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     setTurn((count) => sign * (Math.abs(count) + 1));
     indexRef.current = value;
     setIndex(value);
+    setMenuOpen(false);
     paint(SLIDES[value].tone, true);
   }, [last, paint]);
 
@@ -125,7 +130,18 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     settle(next);
   }, [pricingHref, last, settle]);
 
+  const openPricing = useCallback((event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (!pricingHref) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    window.location.assign(pricingHref);
+  }, [pricingHref]);
+
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (menuOpenRef.current) {
+      setMenuOpen(false);
+      return;
+    }
     if (introRef.current || event.pointerType === "touch") return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if ((event.target as HTMLElement).closest("button, a")) return;
@@ -189,6 +205,10 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   }, [go]);
 
   const onTouchStart = useCallback((event: ReactTouchEvent<HTMLDivElement>) => {
+    if (menuOpenRef.current) {
+      setMenuOpen(false);
+      return;
+    }
     if (introRef.current || event.touches.length !== 1) return;
     if ((event.target as HTMLElement).closest("button, a")) return;
     const touch = event.touches[0];
@@ -332,6 +352,12 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (intro) return;
+      if (event.key === "Escape" && menuOpen) {
+        event.preventDefault();
+        setMenuOpen(false);
+        return;
+      }
+      if (menuOpen) return;
       if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === " ") {
         event.preventDefault();
         go(index + 1);
@@ -343,14 +369,14 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, settle, index, intro]);
+  }, [go, settle, index, intro, menuOpen]);
 
   useEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
     let locked = false;
     const onWheel = (event: WheelEvent) => {
-      if (introRef.current || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || Math.abs(event.deltaY) < 16) return;
+      if (introRef.current || menuOpenRef.current || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || Math.abs(event.deltaY) < 16) return;
       event.preventDefault();
       if (locked) return;
       locked = true;
@@ -427,23 +453,41 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
           </div>
           <RitrovaObject index={index} tone={slide.tone} />
           <nav
-            className="ritrova__nav"
+            className={`ritrova__nav${menuOpen ? " is-open" : ""}`}
             aria-label="Pages"
             style={{ "--index": index } as CSSProperties}
             onPointerDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onTouchMove={(event) => event.stopPropagation()}
+            onTouchEnd={(event) => event.stopPropagation()}
           >
             <span className="ritrova__menu-mark" aria-hidden="true" />
-            {SLIDES.map((page, pageIndex) => (
-              <button
-                key={page.id}
-                type="button"
-                aria-current={pageIndex === index ? "true" : undefined}
-                onClick={() => settle(pageIndex)}
-              >
-                {page.label}
-              </button>
-            ))}
-            {pricingHref ? <a href={pricingHref}>Pricing</a> : null}
+            <button
+              type="button"
+              className="ritrova__menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="ritrova-pages"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? "Close" : "Menu"}
+            </button>
+            <div id="ritrova-pages" className="ritrova__menu-list">
+              {SLIDES.map((page, pageIndex) => (
+                <button
+                  key={page.id}
+                  type="button"
+                  aria-current={pageIndex === index ? "true" : undefined}
+                  onClick={() => settle(pageIndex)}
+                >
+                  {page.label}
+                </button>
+              ))}
+              {pricingHref ? (
+                <a href={pricingHref} onClick={openPricing}>
+                  Pricing
+                </a>
+              ) : null}
+            </div>
           </nav>
         </div>
         <div ref={markRef} className="ritrova__mark" aria-hidden="true">

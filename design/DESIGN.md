@@ -42,6 +42,10 @@ Reviews use `design/MOTION.md`. That file is the Motion install from Double Dutc
 
 ## Log
 
+### 2026-12-22 — Ritrova menu on a phone
+
+On a phone the page names stay closed. Menu opens them, and Close puts them away. Pricing stays in that list and opens the pricing letter. Desktop keeps the names in one column.
+
 ### 2026-12-21 — Ritrova opens on a phone
 
 The opening film always leaves, including when a phone browser never finishes the cut. On a phone the page names sit in two columns above the browser bar, and a swipe moves the deck.
