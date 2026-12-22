@@ -654,8 +654,17 @@ const DELIVERABLES = [
 
 function Materials() {
   const [open, setOpen] = useState<number | null>(null);
+  const [phone, setPhone] = useState(true);
   const cursorRef = useRef<HTMLSpanElement>(null);
   const reduce = useReducedMotion();
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 700px)");
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   const placeCursor = (event: ReactPointerEvent<HTMLUListElement>) => {
     const el = cursorRef.current;
@@ -674,22 +683,29 @@ function Materials() {
     <>
       <ul
         className="ritrova__list ritrova__deliverables"
-        onPointerDown={(event) => event.stopPropagation()}
-        onPointerEnter={(event) => {
+        onPointerDown={phone ? undefined : (event) => event.stopPropagation()}
+        onPointerEnter={phone ? undefined : (event) => {
           cursorRef.current?.classList.add("is-on");
           placeCursor(event);
         }}
-        onPointerMove={placeCursor}
-        onPointerLeave={() => cursorRef.current?.classList.remove("is-on", "is-hot")}
+        onPointerMove={phone ? undefined : placeCursor}
+        onPointerLeave={phone ? undefined : () => cursorRef.current?.classList.remove("is-on", "is-hot")}
       >
         {DELIVERABLES.map(([name, note], index) => {
           const on = open === index;
           return (
             <li key={name}>
-              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : index)}>
-                <span className="ritrova__deliverable-name">{name}</span>
-                <span className="ritrova__deliverable-note">{note}</span>
-              </button>
+              {phone ? (
+                <div className="ritrova__deliverable-row">
+                  <span className="ritrova__deliverable-name">{name}</span>
+                  <span className="ritrova__deliverable-note">{note}</span>
+                </div>
+              ) : (
+                <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : index)}>
+                  <span className="ritrova__deliverable-name">{name}</span>
+                  <span className="ritrova__deliverable-note">{note}</span>
+                </button>
+              )}
             </li>
           );
         })}

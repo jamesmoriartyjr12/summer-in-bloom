@@ -42,6 +42,10 @@ Reviews use `design/MOTION.md`. That file is the Motion install from Double Dutc
 
 ## Log
 
+### 2026-12-22 — Ritrova page 7 and page 8 on a phone
+
+On a phone the automated-retention lines use the full width, so the three notes fit in one view above Menu. The ecosystem rows stay still. A swipe that starts on a row still moves the deck, and a swipe past the last page still opens pricing. Desktop keeps the rows as controls.
+
 ### 2026-12-22 — Ritrova menu on a phone
 
 On a phone the page names stay closed. Menu opens them, and Close puts them away. Pricing stays in that list and opens the pricing letter. Desktop keeps the names in one column.
