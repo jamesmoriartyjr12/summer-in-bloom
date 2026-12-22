@@ -42,6 +42,10 @@ Reviews use `design/MOTION.md`. That file is the Motion install from Double Dutc
 
 ## Log
 
+### 2026-12-22 — Ritrova opening film on a phone
+
+The opening film still cuts when the flowers have taken the mark. Chrome keeps 3.8×. Desktop Safari stays at 2×. A phone plays the film at 1×, because iOS does not take a faster playback rate. The film still always leaves.
+
 ### 2026-12-22 — Ritrova opening film on Safari
 
 The opening film still cuts when the flowers have taken the mark. Chrome keeps the 3.8× playback. Safari plays it at 2×, because a faster rate moves the clock and leaves the first frame on screen. The film still always leaves.

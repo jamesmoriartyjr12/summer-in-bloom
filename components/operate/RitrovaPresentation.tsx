@@ -32,8 +32,24 @@ const RATE = 3.8;
 /** Safari advances the clock past 2× and leaves the first frame on screen. */
 const WEBKIT_RATE = 2;
 
+function isIOS() {
+  const ua = navigator.userAgent;
+  return /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
 function filmRate() {
+  // Apple documents that iOS cannot set playbackRate on a video element.
+  if (isIOS()) return 1;
   return navigator.vendor === "Apple Computer, Inc." ? WEBKIT_RATE : RATE;
+}
+
+function setFilmRate(video: HTMLVideoElement, rate: number) {
+  try {
+    video.defaultPlaybackRate = rate;
+    video.playbackRate = rate;
+  } catch {
+    // iOS can refuse a rate other than 1. The film still plays.
+  }
 }
 
 const TONE_RGB: Record<Tone, [number, number, number]> = {
@@ -314,7 +330,9 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     }
 
     const rate = filmRate();
-    video.playbackRate = rate;
+    video.muted = true;
+    video.playsInline = true;
+    setFilmRate(video, rate);
     let raf = 0;
     const watch = () => {
       if (video.currentTime >= CUT) {
@@ -325,9 +343,11 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     };
     const start = () => {
       video.play().then(() => {
-        video.playbackRate = rate;
+        setFilmRate(video, rate);
         raf = requestAnimationFrame(watch);
-      }).catch(() => endFilm());
+      }).catch(() => {
+        // A phone can refuse autoplay. Keep the poster up until the timeout leaves.
+      });
     };
     if (video.readyState >= 2) start();
     else video.addEventListener("canplay", start, { once: true });
