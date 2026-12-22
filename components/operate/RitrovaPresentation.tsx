@@ -357,6 +357,8 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
         setMenuOpen(false);
         return;
       }
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("button, a")) return;
       if (menuOpen) return;
       if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === " ") {
         event.preventDefault();

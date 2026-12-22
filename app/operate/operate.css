@@ -701,6 +701,10 @@
     align-items: stretch;
     width: auto;
     padding: 16px 0 8px;
+    max-height: calc(var(--ritrova-vh, 100dvh) - 132px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     background: var(--ritrova-paper);
   }
 
