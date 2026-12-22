@@ -29,6 +29,12 @@ const SLIDES: { id: string; tone: Tone; label: string }[] = [
 /** Source time when the flowers have taken the mark. Playback is faster than realtime. */
 const CUT = 6.45;
 const RATE = 3.8;
+/** Safari advances the clock past 2× and leaves the first frame on screen. */
+const WEBKIT_RATE = 2;
+
+function filmRate() {
+  return navigator.vendor === "Apple Computer, Inc." ? WEBKIT_RATE : RATE;
+}
 
 const TONE_RGB: Record<Tone, [number, number, number]> = {
   paper: [0xfa, 0xf6, 0xec],
@@ -307,7 +313,8 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       return;
     }
 
-    video.playbackRate = RATE;
+    const rate = filmRate();
+    video.playbackRate = rate;
     let raf = 0;
     const watch = () => {
       if (video.currentTime >= CUT) {
@@ -318,6 +325,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     };
     const start = () => {
       video.play().then(() => {
+        video.playbackRate = rate;
         raf = requestAnimationFrame(watch);
       }).catch(() => endFilm());
     };
@@ -325,7 +333,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     else video.addEventListener("canplay", start, { once: true });
     video.addEventListener("error", endFilm);
     // iOS Safari can seek the film and never fire seeked, which left the story covered.
-    const timer = window.setTimeout(endFilm, 2600);
+    const timer = window.setTimeout(endFilm, Math.max(2600, Math.round((CUT / rate) * 1000) + 900));
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
