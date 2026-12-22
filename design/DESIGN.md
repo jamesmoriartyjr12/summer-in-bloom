@@ -42,6 +42,10 @@ Reviews use `design/MOTION.md`. That file is the Motion install from Double Dutc
 
 ## Log
 
+### 2026-12-21 — Ritrova opens on a phone
+
+The opening film always leaves, including when a phone browser never finishes the cut. On a phone the page names sit in two columns above the browser bar, and a swipe moves the deck.
+
 ### 2026-12-21 — Ritrova pricing is public
 
 Pricing from `/ritrova` opens `/ritrova/pricing`, the client letter. Anyone with the link can open it. The opening film and the eight pages stay as they are.

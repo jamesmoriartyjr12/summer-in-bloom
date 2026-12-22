@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { chromeSnap, headerTravel } from "@/lib/motion";
@@ -126,7 +126,8 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   }, [pricingHref, last, settle]);
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (introRef.current || event.button !== 0) return;
+    if (introRef.current || event.pointerType === "touch") return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     if ((event.target as HTMLElement).closest("button, a")) return;
     dragRef.current = {
       active: true,
@@ -141,7 +142,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
-    if (!drag.active || event.pointerId !== drag.pointer) return;
+    if (event.pointerType === "touch" || !drag.active || event.pointerId !== drag.pointer) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     if (!drag.moved) {
@@ -151,7 +152,11 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       }
       if (Math.abs(dy) < 8) return;
       drag.moved = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* iOS Safari can refuse capture; the drag still tracks on the frame. */
+      }
     }
     drag.dy = dy;
     const ground = groundRef.current;
@@ -171,7 +176,66 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
 
   const onPointerUp = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
-    if (!drag.active || event.pointerId !== drag.pointer) return;
+    if (event.pointerType === "touch" || !drag.active || event.pointerId !== drag.pointer) return;
+    drag.active = false;
+    if (!drag.moved) return;
+    const height = frameRef.current?.clientHeight || 1;
+    const dy = drag.dy;
+    const velocity = dy / Math.max(performance.now() - drag.startT, 1);
+    let next = indexRef.current;
+    if (dy <= -height * 0.16 || velocity <= -0.55) next += 1;
+    else if (dy >= height * 0.16 || velocity >= 0.55) next -= 1;
+    go(next);
+  }, [go]);
+
+  const onTouchStart = useCallback((event: ReactTouchEvent<HTMLDivElement>) => {
+    if (introRef.current || event.touches.length !== 1) return;
+    if ((event.target as HTMLElement).closest("button, a")) return;
+    const touch = event.touches[0];
+    dragRef.current = {
+      active: true,
+      pointer: -2,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      startT: performance.now(),
+      moved: false,
+      dy: 0,
+    };
+  }, []);
+
+  const onTouchMove = useCallback((event: ReactTouchEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointer !== -2 || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - drag.startX;
+    const dy = touch.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+        drag.active = false;
+        return;
+      }
+      if (Math.abs(dy) < 8) return;
+      drag.moved = true;
+    }
+    drag.dy = dy;
+    const ground = groundRef.current;
+    const height = frameRef.current?.clientHeight || 1;
+    if (!ground) return;
+    const from = indexRef.current;
+    const sign = dy < 0 ? 1 : -1;
+    const neighbor = from + sign;
+    ground.style.transition = "none";
+    if (neighbor < 0 || neighbor > last) {
+      ground.style.backgroundColor = toneColor(SLIDES[from].tone);
+      return;
+    }
+    const amount = Math.min(1, Math.abs(dy) / (height * 0.5));
+    ground.style.backgroundColor = mixTone(SLIDES[from].tone, SLIDES[neighbor].tone, amount);
+  }, [last]);
+
+  const onTouchEnd = useCallback(() => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointer !== -2) return;
     drag.active = false;
     if (!drag.moved) return;
     const height = frameRef.current?.clientHeight || 1;
@@ -196,24 +260,27 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
   }, []);
 
   useEffect(() => {
+    const root = document.documentElement;
+    const fit = () => {
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      root.style.setProperty("--ritrova-vh", `${Math.round(height)}px`);
+    };
+    fit();
+    window.visualViewport?.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("scroll", fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+      root.style.removeProperty("--ritrova-vh");
+    };
+  }, []);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const showFinished = () => {
-      if (ended.current) return;
-      const finish = () => endFilm();
-      if (video.readyState >= 1 && Math.abs(video.currentTime - CUT) < 0.05) {
-        finish();
-        return;
-      }
-      const seek = () => {
-        video.addEventListener("seeked", finish, { once: true });
-        video.currentTime = CUT;
-      };
-      if (video.readyState >= 1) seek();
-      else video.addEventListener("loadedmetadata", seek, { once: true });
-    };
 
     if (reduce) {
       endFilm();
@@ -232,15 +299,18 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
     const start = () => {
       video.play().then(() => {
         raf = requestAnimationFrame(watch);
-      }).catch(showFinished);
+      }).catch(() => endFilm());
     };
     if (video.readyState >= 2) start();
     else video.addEventListener("canplay", start, { once: true });
-    const timer = window.setTimeout(showFinished, 2600);
+    video.addEventListener("error", endFilm);
+    // iOS Safari can seek the film and never fire seeked, which left the story covered.
+    const timer = window.setTimeout(endFilm, 2600);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       video.removeEventListener("canplay", start);
+      video.removeEventListener("error", endFilm);
     };
   }, [endFilm]);
 
@@ -303,6 +373,9 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
       aria-roledescription="presentation"
       aria-label="Ritrova"
     >
+      <noscript>
+        <style>{`.ritrova-film{display:none}.ritrova__sheet{transform:none}`}</style>
+      </noscript>
       <div ref={filmRef} className="ritrova-film" aria-hidden={intro ? undefined : true}>
         <video
           ref={videoRef}
@@ -313,6 +386,7 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
           poster="/brand/glyph-poster.jpg"
           aria-label="Bloom glyph"
           onEnded={endFilm}
+          onError={endFilm}
         >
           <source src="/brand/bloom-glyph.mp4" type="video/mp4" />
         </video>
@@ -326,6 +400,10 @@ export function RitrovaPresentation({ pricingHref }: { companyName?: string; pri
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
         >
           <div className="ritrova__story">
             <AnimatePresence initial={false} mode="wait" custom={dir}>
