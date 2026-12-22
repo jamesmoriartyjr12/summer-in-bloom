@@ -10,6 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default async function RitrovaPresentationPage() {
-  const pricingHref = (await ritrovaPricingHref()) ?? "/ritrova/pricing";
-  return <RitrovaPresentation pricingHref={pricingHref} />;
+  const pricingHref = await ritrovaPricingHref();
+  return <RitrovaPresentation pricingHref={pricingHref ?? undefined} />;
 }

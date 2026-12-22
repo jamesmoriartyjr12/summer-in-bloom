@@ -691,3 +691,12 @@
     display: none;
   }
 }
+
+@media (max-width: 360px) {
+  .ritrova__nav button,
+  .ritrova__nav a {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    white-space: normal;
+  }
+}
