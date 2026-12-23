@@ -38,6 +38,7 @@ export default async function DealEditorPage({ params }: { params: { dealId: str
     companyUrl: deal.companyUrl ?? "",
     letterBlocks: deal.letterBlocks,
     equityEnabled: deal.equityEnabled,
+    preferredRate: deal.preferredRate,
     baseCents: deal.baseCents,
     termOffer: deal.termOffer,
     startDate: dealStartDate(deal),

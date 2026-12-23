@@ -52,6 +52,7 @@ import {
   CLIENT_TERMS,
   formatDollars,
   dealStepCents,
+  billsCashRate,
   MAX_LINES,
   SHEET_SERVICE,
   sheetLine,
@@ -88,6 +89,7 @@ export type EditorDeal = {
   companyUrl: string;
   letterBlocks: LetterBlock[];
   equityEnabled: boolean;
+  preferredRate: boolean;
   baseCents: number;
   termOffer: TermOffer;
   startDate: string;
@@ -125,6 +127,7 @@ type Fields = {
   companyLogoUrl: string | null;
   companyUrl: string;
   equityEnabled: boolean;
+  preferredRate: boolean;
   termOffer: TermOffer;
   startDate: string;
   round: string;
@@ -172,6 +175,7 @@ function initialFields(deal: EditorDeal): Fields {
     companyLogoUrl: deal.companyLogoUrl,
     companyUrl: deal.companyUrl,
     equityEnabled: deal.equityEnabled,
+    preferredRate: deal.preferredRate,
     termOffer: deal.termOffer,
     startDate: deal.startDate,
     round: deal.round,
@@ -224,6 +228,7 @@ function previewLetter(
   const multiplier = Number(fields.equityMultiplier);
   const settings = {
     equityEnabled: fields.equityEnabled,
+    preferredRate: fields.preferredRate && !fields.equityEnabled,
     floorCents: floorCents(fields),
     ownership: {
       valuationDollars: fields.valuationDollars.trim() !== "" && valuation > 0 ? valuation : null,
@@ -247,10 +252,16 @@ function previewLetter(
     contactRole: fields.contactRole,
     avatarUrl: fields.avatarUrl,
     equityEnabled: fields.equityEnabled,
+    preferredRate: fields.preferredRate && !fields.equityEnabled,
     steps: built.steps,
     terms: built.terms,
     selectedTerm,
-    selectedEquityCents: dealStepCents(built.steps, fields.equityCents, fields.equityEnabled),
+    selectedEquityCents: dealStepCents(
+      built.steps,
+      fields.equityCents,
+      fields.equityEnabled,
+      fields.preferredRate && !fields.equityEnabled,
+    ),
   };
 }
 
@@ -273,6 +284,7 @@ function toFormData(fields: Fields, blocks: LetterBlock[]): FormData {
   data.set("equityCents", String(fields.equityCents));
   data.set("presentationKey", fields.presentationKey);
   if (fields.equityEnabled) data.set("equityEnabled", "on");
+  if (fields.preferredRate && !fields.equityEnabled) data.set("preferredRate", "on");
   data.set("lineCount", String(fields.lines.length));
   fields.lines.forEach((row, index) => {
     data.set(`line${index}Id`, row.id);
@@ -363,6 +375,7 @@ function AddServiceMenu({
 
 function EquityMenu({
   enabled,
+  preferredRate,
   steps,
   terms,
   selectedCents,
@@ -370,29 +383,38 @@ function EquityMenu({
   onChange,
 }: {
   enabled: boolean;
+  preferredRate: boolean;
   steps: number[];
   terms: LetterTerm[];
   selectedCents: number;
   floorCents: number;
-  onChange: (next: { equityEnabled: boolean; equityCents?: number }) => void;
+  onChange: (next: { equityEnabled: boolean; preferredRate?: boolean; equityCents?: number }) => void;
 }) {
   const on = enabled && selectedCents > 0;
+  const preferred = preferredRate && !enabled;
   const offered = steps.filter((step) => step > 0);
+  const cashFloor = offered[offered.length - 1] ?? 0;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={`${chip} tabular-nums ${enabled ? "border-orange text-orange" : "text-muted-foreground"}`}
+          className={`${chip} tabular-nums ${enabled || preferred ? "border-orange text-orange" : "text-muted-foreground"}`}
         >
-          Equity {on ? `${formatDollars(selectedCents)}/hr` : enabled ? "on" : "off"}
+          {preferred
+            ? `Preferred ${formatDollars(cashFloor)}/hr`
+            : `Equity ${on ? `${formatDollars(selectedCents)}/hr` : enabled ? "on" : "off"}`}
           <ChevronDown aria-hidden="true" className="size-3.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
-        <DropdownMenuItem onSelect={() => onChange({ equityEnabled: false })}>
-          <Check aria-hidden="true" className={enabled ? "invisible" : undefined} />
+        <DropdownMenuItem onSelect={() => onChange({ equityEnabled: false, preferredRate: false })}>
+          <Check aria-hidden="true" className={enabled || preferred ? "invisible" : undefined} />
           No equity
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onChange({ equityEnabled: false, preferredRate: true })}>
+          <Check aria-hidden="true" className={preferred ? undefined : "invisible"} />
+          Preferred rate, no equity
         </DropdownMenuItem>
         {offered.length > 0 ? (
           <div className="flex items-baseline justify-between gap-3 px-2 pb-1 pt-2 pl-8">
@@ -405,7 +427,7 @@ function EquityMenu({
           return (
             <DropdownMenuItem
               key={step}
-              onSelect={() => onChange({ equityEnabled: true, equityCents: step })}
+              onSelect={() => onChange({ equityEnabled: true, preferredRate: false, equityCents: step })}
               className="items-start tabular-nums"
             >
               <Check aria-hidden="true" className={on && step === selectedCents ? "mt-0.5" : "invisible mt-0.5"} />
@@ -659,7 +681,7 @@ export function Editor({ deal }: { deal: EditorDeal }) {
   );
   const equityOptions = useMemo(
     () =>
-      fields.equityEnabled
+      billsCashRate(fields)
         ? letter
         : previewLetter({ ...fields, equityEnabled: true }, blocks, deal.selectedTerm, deal.baseCents, deal.startDate),
     [letter, fields, blocks, deal.selectedTerm, deal.baseCents, deal.startDate],
@@ -1153,6 +1175,7 @@ export function Editor({ deal }: { deal: EditorDeal }) {
         <div className="flex flex-1 basis-0 items-center justify-end gap-1.5">
           <EquityMenu
             enabled={fields.equityEnabled}
+            preferredRate={fields.preferredRate}
             steps={equityOptions.steps}
             terms={equityOptions.terms}
             selectedCents={letter.selectedEquityCents}

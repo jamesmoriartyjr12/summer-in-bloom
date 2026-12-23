@@ -12,6 +12,7 @@ export const deals = pgTable("deals", {
   companyUrl: text("company_url"),
   letterBlocks: jsonb("letter_blocks"),
   equityEnabled: boolean("equity_enabled").notNull().default(false),
+  preferredRate: boolean("preferred_rate").notNull().default(false),
   ratesOverridden: boolean("rates_overridden").notNull().default(false),
   termLength: text("term_length").notNull().default("six-month"),
   startDate: date("start_date", { mode: "string" }),

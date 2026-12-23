@@ -32,6 +32,7 @@ export default async function NewDealPage() {
     companyUrl: "",
     letterBlocks: defaultBlocks(),
     equityEnabled: false,
+    preferredRate: false,
     baseCents,
     termOffer: "both",
     startDate: dealStartDate({ startDate: null }),

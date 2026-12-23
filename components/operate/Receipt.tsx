@@ -396,7 +396,8 @@ export function Receipt({ token, deal }: { token: string; deal: LetterDeal }) {
   if (!term) return null;
 
   const index = stepIndex(deal.steps, deal.selectedEquityCents);
-  const withEquity = (deal.steps[index] ?? 0) > 0;
+  const discounted = (deal.steps[index] ?? 0) > 0;
+  const withEquity = deal.equityEnabled && discounted;
   const bundle = term.options[index];
   const open = beside || opened;
   const sow = sowPage(deal.companyName, term.term);
@@ -465,11 +466,11 @@ export function Receipt({ token, deal }: { token: string; deal: LetterDeal }) {
                 <span className="operate-receipt__row-label">/ wk</span>
               </Row>
               <Row label="Weeks">{term.weeks}</Row>
-              {withEquity && bundle.equityTotalCents > 0 ? (
+              {discounted && bundle.equityTotalCents > 0 ? (
                 <>
                   <Row label="Value">{formatDollars(bundle.totalListCents)}</Row>
-                  <Row label="Bloom invests">
-                    {bundle.ownershipPercent !== null ? (
+                  <Row label={withEquity ? "Bloom invests" : "Discount"}>
+                    {withEquity && bundle.ownershipPercent !== null ? (
                       <span className="operate-receipt__row-label">{formatPercent(bundle.ownershipPercent)}</span>
                     ) : null}
                     <span>−{formatDollars(bundle.equityTotalCents)}</span>

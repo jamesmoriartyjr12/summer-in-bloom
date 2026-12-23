@@ -53,6 +53,7 @@ export type DealRecord = {
   companyUrl: string | null;
   letterBlocks: LetterBlock[];
   equityEnabled: boolean;
+  preferredRate: boolean;
   termOffer: TermOffer;
   startDate: string | null;
   round: string | null;
@@ -84,6 +85,7 @@ export type DealDraft = {
   companyUrl: string | null;
   letterBlocks: LetterBlock[];
   equityEnabled: boolean;
+  preferredRate: boolean;
   termOffer: TermOffer;
   startDate: string | null;
   round: string | null;
@@ -175,6 +177,7 @@ function toDealRecord(deal: DealRow, rows: PackageRow[], baseCents: number): Dea
     companyUrl: deal.companyUrl,
     letterBlocks: parseBlocks(deal.letterBlocks),
     equityEnabled: deal.equityEnabled,
+    preferredRate: Boolean(deal.preferredRate),
     termOffer: offerFromColumn(deal.termLength),
     startDate: deal.startDate,
     round: deal.round,
@@ -360,7 +363,29 @@ export async function colettePublicHref(dealId: string): Promise<string | null> 
   return id === dealId ? "/colette" : null;
 }
 
+let preferredRateColumn = false;
+
+async function preferredRateColumnReady(): Promise<boolean> {
+  if (preferredRateColumn) return true;
+  const db = getDb();
+  try {
+    await db.execute(sql`alter table deals add column if not exists preferred_rate boolean not null default false`);
+    preferredRateColumn = true;
+    return true;
+  } catch {
+    // The role may not be allowed to add the column. A later select still tells us if it is there.
+  }
+  try {
+    await db.execute(sql`select preferred_rate from deals limit 0`);
+    preferredRateColumn = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function readDeal(where: ReturnType<typeof eq>): Promise<DealRecord | null> {
+  await preferredRateColumnReady();
   const db = getDb();
   const [deal] = await db.select().from(deals).where(where).limit(1);
   if (!deal) return null;
@@ -408,8 +433,9 @@ function draftStepCents(input: DealDraft): number {
     input.lines,
     input.equityEnabled,
     input.cashFloorCents ?? MIN_CASH_RATE_CENTS,
+    input.preferredRate,
   );
-  return dealStepCents(steps, input.equityCents, input.equityEnabled);
+  return dealStepCents(steps, input.equityCents, input.equityEnabled, input.preferredRate);
 }
 
 function lineRows(dealId: string, lines: LineDraft[], knownIds: Set<string>) {
@@ -434,6 +460,7 @@ function lineRows(dealId: string, lines: LineDraft[], knownIds: Set<string>) {
 
 export type DashboardDeal = DealListItem & {
   equityEnabled: boolean;
+  preferredRate: boolean;
   lines: ServiceLine[];
   selectedEquityCents: number;
   cashFloorCents: number;
@@ -458,6 +485,7 @@ async function builtPresentationKeys(): Promise<Map<string, string>> {
 }
 
 export async function listDashboard(): Promise<{ rates: OfferRate[]; deals: DashboardDeal[] }> {
+  await preferredRateColumnReady();
   const db = getDb();
   const rates = await listBaseRates();
   const baseCents = baseRateCents(rates) ?? DEFAULT_BASE_CENTS;
@@ -475,6 +503,7 @@ export async function listDashboard(): Promise<{ rates: OfferRate[]; deals: Dash
       termLength: deals.termLength,
       selectedTerm: deals.selectedTerm,
       equityEnabled: deals.equityEnabled,
+      preferredRate: deals.preferredRate,
       selectedEquityCents: deals.selectedEquityCents,
       cashFloorCents: deals.cashFloorCents,
     })
@@ -500,6 +529,7 @@ export async function listDashboard(): Promise<{ rates: OfferRate[]; deals: Dash
       termOffer: offerFromColumn(row.termLength),
       selectedTerm: selectedTermFromColumn(row.selectedTerm),
       equityEnabled: row.equityEnabled,
+      preferredRate: Boolean(row.preferredRate),
       lines: dealLines(
         lineRowsFound.filter((pkg) => pkg.dealId === row.id),
         baseCents,
@@ -563,6 +593,7 @@ export async function createDeal(
   if (presentation.value !== null && !(await presentationColumnReady())) {
     return { ok: false, error: "The presentation field is not on the database yet." };
   }
+  await preferredRateColumnReady();
   const db = getDb();
   const id = crypto.randomUUID();
   const token = crypto.randomBytes(32).toString("base64url");
@@ -579,6 +610,7 @@ export async function createDeal(
       companyUrl: input.companyUrl,
       letterBlocks: input.letterBlocks,
       equityEnabled: input.equityEnabled,
+      preferredRate: input.preferredRate && !input.equityEnabled,
       ratesOverridden: false,
       termLength: input.termOffer,
       startDate: input.startDate,
@@ -614,6 +646,7 @@ export async function saveDeal(
   }
   if (!isUuid(id)) return { ok: false, error: "Deal not found." };
 
+  await preferredRateColumnReady();
   const db = getDb();
   const [existing] = await db
     .select({ selectedTerm: deals.selectedTerm })
@@ -638,6 +671,7 @@ export async function saveDeal(
     companyUrl: input.companyUrl,
     letterBlocks: input.letterBlocks,
     equityEnabled: input.equityEnabled,
+    preferredRate: input.preferredRate && !input.equityEnabled,
     ratesOverridden: false,
     termLength: input.termOffer,
     startDate: input.startDate,
@@ -686,6 +720,7 @@ export async function requestPackage(token: string): Promise<{ ok: true } | { ok
 
 export function dealEquitySettings(deal: {
   equityEnabled: boolean;
+  preferredRate: boolean;
   cashFloorCents: number;
   valuationDollars: bigint | null;
   valuationBasis: ValuationBasis;
@@ -695,6 +730,7 @@ export function dealEquitySettings(deal: {
 }): EquitySettings {
   return {
     equityEnabled: deal.equityEnabled,
+    preferredRate: deal.preferredRate,
     floorCents: deal.cashFloorCents,
     ownership: {
       valuationDollars: deal.valuationDollars === null ? null : Number(deal.valuationDollars),
@@ -726,9 +762,15 @@ export function dealToLetter(deal: DealRecord): LetterDeal {
     contactRole: deal.contactRole,
     avatarUrl: deal.avatarUrl,
     equityEnabled: deal.equityEnabled,
+    preferredRate: deal.preferredRate,
     steps: built.steps,
     terms: built.terms,
     selectedTerm: deal.selectedTerm,
-    selectedEquityCents: dealStepCents(built.steps, deal.selectedEquityCents, deal.equityEnabled),
+    selectedEquityCents: dealStepCents(
+      built.steps,
+      deal.selectedEquityCents,
+      deal.equityEnabled,
+      deal.preferredRate,
+    ),
   };
 }
