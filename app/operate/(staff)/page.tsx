@@ -59,11 +59,17 @@ function dealTerm(deal: DashboardDeal): ClientTerm {
 function toRow(deal: DashboardDeal): PipelineRow {
   const term = dealTerm(deal);
   const months = termMonths(term);
-  const steps = letterSteps(offeredTerms(deal.termOffer), deal.lines, deal.equityEnabled, deal.cashFloorCents);
+  const steps = letterSteps(
+    offeredTerms(deal.termOffer),
+    deal.lines,
+    deal.equityEnabled,
+    deal.cashFloorCents,
+    deal.preferredRate,
+  );
   const quote = bundleQuote(
     deal.lines.map((line) => ({ hoursPerWeek: line.hoursPerWeek, listRateCents: lineRateCents(line, term) })),
     termWeeks(term) ?? 0,
-    dealStepCents(steps, deal.selectedEquityCents, deal.equityEnabled),
+    dealStepCents(steps, deal.selectedEquityCents, deal.equityEnabled, deal.preferredRate),
     termFloorCents(deal.cashFloorCents, term),
   );
   if (quote.hoursPerWeek === 0) {

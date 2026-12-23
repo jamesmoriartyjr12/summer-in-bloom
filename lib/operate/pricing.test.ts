@@ -4,6 +4,7 @@ import {
   averageCents,
   baseRateCents,
   billableHourCents,
+  billsCashRate,
   buildLetterTerms,
   bundleQuote,
   contractValueCents,
@@ -69,6 +70,8 @@ describe("amplifier pricing", () => {
   it("averages the billable rate across deals", () => {
     assert.equal(billableHourCents(19000, 15000, false), 19000);
     assert.equal(billableHourCents(19000, 15000, true), 15000);
+    assert.equal(billsCashRate({ equityEnabled: false, preferredRate: true }), true);
+    assert.equal(billsCashRate({ equityEnabled: false }), false);
     assert.equal(averageCents([15000, 12000, null]), 13500);
     assert.equal(averageCents([]), null);
   });
@@ -100,6 +103,7 @@ describe("amplifier pricing", () => {
     assert.equal(line.yearListRateCents, 17000);
     const settings = {
       equityEnabled: true,
+      preferredRate: false,
       floorCents: 15000,
       ownership: { valuationDollars: 10_000_000, valuationBasis: "post", equityBasis: "dollar", multiplier: 2 },
     } as const;
@@ -117,6 +121,16 @@ describe("amplifier pricing", () => {
     assert.equal(year?.options[3]?.ownershipPercent, 1.25);
     const cash = buildLetterTerms(["one-year"], [line], { ...settings, equityEnabled: false }, "2026-11-02");
     assert.deepEqual(cash.steps, [0]);
+    const preferred = buildLetterTerms(
+      ["six-month"],
+      [sheetLine(20000, { id: "b", serviceName: "Design Engineering", description: "", hoursPerWeek: 40 })],
+      { ...settings, equityEnabled: false, preferredRate: true },
+      "2026-12-28",
+    );
+    assert.deepEqual(preferred.steps, [0, 1000, 2000, 3000, 4000, 5000]);
+    assert.equal(preferred.terms[0]?.options[5]?.weeklyCashCents, 40 * 15000);
+    assert.equal(preferred.terms[0]?.options[5]?.totalCashCents, 40 * 15000 * 26);
+    assert.equal(preferred.terms[0]?.options[5]?.totalListCents, 40 * 20000 * 26);
   });
 
   it("holds the staff equity amount to what the rates allow", () => {
@@ -132,6 +146,7 @@ describe("amplifier pricing", () => {
     assert.equal(dealStepCents(steps, 0, true), 1000);
     assert.equal(dealStepCents(steps, 2000, false), 0);
     assert.equal(dealStepCents([0], 2000, true), 0);
+    assert.equal(dealStepCents([0, 1000, 2000, 3000, 4000, 5000], 0, false, true), 5000);
   });
 
   it("builds the pricing sheet from the base rate", () => {

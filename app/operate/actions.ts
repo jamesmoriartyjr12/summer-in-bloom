@@ -125,6 +125,7 @@ function parseDraft(formData: FormData): DealDraft | { error: string } {
     companyUrl,
     letterBlocks: parseBlocks(letterBlocks),
     equityEnabled: formData.get("equityEnabled") === "on",
+    preferredRate: formData.get("preferredRate") === "on",
     termOffer,
     startDate: startRaw === "" ? null : startRaw,
     round: text(formData, "round"),

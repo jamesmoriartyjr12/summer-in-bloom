@@ -553,9 +553,17 @@ export function termDates(term: LetterTerm): string {
   return `${formatDate(term.startDate)} – ${formatDate(term.endDate)}`;
 }
 
-// What the client pays, shown as the sum: the full value, less what Bloom takes in equity.
-function TotalEquation({ bundle, withEquity }: { bundle: BundleOption; withEquity: boolean }) {
-  const invests = withEquity && bundle.equityTotalCents > 0;
+// What the client pays, shown as the sum: the full value, less the cash discount.
+function TotalEquation({
+  bundle,
+  discounted,
+  withEquity,
+}: {
+  bundle: BundleOption;
+  discounted: boolean;
+  withEquity: boolean;
+}) {
+  const invests = discounted && bundle.equityTotalCents > 0;
   return (
     <span className="operate-letter__equation">
       {invests ? (
@@ -566,10 +574,10 @@ function TotalEquation({ bundle, withEquity }: { bundle: BundleOption; withEquit
           <span className="operate-letter__operator" aria-label="minus">
             −
           </span>
-          <Figure label="Bloom invests">
+          <Figure label={withEquity ? "Bloom invests" : "Discount"}>
             <span className="operate-letter__pair operate-letter__value">
               {formatDollars(bundle.equityTotalCents)}
-              {bundle.ownershipPercent !== null ? (
+              {withEquity && bundle.ownershipPercent !== null ? (
                 <span className="operate-letter__percent">{formatPercent(bundle.ownershipPercent)}</span>
               ) : null}
             </span>
@@ -592,6 +600,7 @@ function TotalEquation({ bundle, withEquity }: { bundle: BundleOption; withEquit
 function TermOption({
   term,
   index,
+  discounted,
   withEquity,
   mode,
   selected,
@@ -603,6 +612,7 @@ function TermOption({
 }: {
   term: LetterTerm;
   index: number;
+  discounted: boolean;
   withEquity: boolean;
   mode: "customer" | "preview";
   selected: boolean;
@@ -617,7 +627,7 @@ function TermOption({
   const lead = term.lines[0];
   const leadOption = lead?.options[index];
   const hours = lead?.hoursPerWeek ?? 0;
-  const reduced = Boolean(lead && leadOption && withEquity && leadOption.cashRateCents < lead.listRateCents);
+  const reduced = Boolean(lead && leadOption && discounted && leadOption.cashRateCents < lead.listRateCents);
   const className = selected ? "operate-letter__option operate-letter__option--selected" : "operate-letter__option";
   const body = (
     <>
@@ -654,7 +664,7 @@ function TermOption({
             <Figure label="Weekly">
               <span className="operate-letter__value">
                 <span className="operate-letter__primary">
-                  {formatDollars(withEquity ? bundle.weeklyCashCents : bundle.weeklyListCents)}
+                  {formatDollars(discounted ? bundle.weeklyCashCents : bundle.weeklyListCents)}
                 </span>
                 <span className="operate-letter__unit">/wk</span>
               </span>
@@ -671,7 +681,7 @@ function TermOption({
           <span className="operate-letter__totals">
             <span className="operate-letter__total-line">
               {addLine ? <span className="operate-letter__add">{addLine}</span> : null}
-              <TotalEquation bundle={bundle} withEquity={withEquity} />
+              <TotalEquation bundle={bundle} discounted={discounted} withEquity={withEquity} />
             </span>
           </span>
         ) : null}
@@ -692,10 +702,10 @@ function TermOption({
 type Saving = { perHourCents: number; termCents: number };
 
 // What one year saves against paying six months' rate for the same year, at the same services and equity.
-function oneYearSaving(sixMonth: BundleOption | undefined, oneYear: LetterTerm, index: number, withEquity: boolean): Saving | null {
+function oneYearSaving(sixMonth: BundleOption | undefined, oneYear: LetterTerm, index: number, discounted: boolean): Saving | null {
   const bundle = oneYear.options[index];
   if (!sixMonth || !bundle || bundle.hoursPerWeek === 0) return null;
-  const weekly = (option: BundleOption) => (withEquity ? option.weeklyCashCents : option.weeklyListCents);
+  const weekly = (option: BundleOption) => (discounted ? option.weeklyCashCents : option.weeklyListCents);
   const perWeek = weekly(sixMonth) - weekly(bundle);
   if (perWeek <= 0) return null;
   return { perHourCents: Math.round(perWeek / bundle.hoursPerWeek), termCents: perWeek * oneYear.weeks };
@@ -718,7 +728,8 @@ export function OffersView({
   renderHours?: (term: LetterTerm) => ReactNode;
 }) {
   const index = stepIndex(deal.steps, deal.selectedEquityCents);
-  const withEquity = (deal.steps[index] ?? 0) > 0;
+  const discounted = (deal.steps[index] ?? 0) > 0;
+  const withEquity = deal.equityEnabled && discounted;
   const sixMonth = deal.terms.find((term) => term.term === "six-month")?.options[index];
   return (
     <div className="operate-letter__options">
@@ -727,10 +738,11 @@ export function OffersView({
           key={term.term}
           term={term}
           index={index}
+          discounted={discounted}
           withEquity={withEquity}
           mode={mode}
           selected={deal.selectedTerm === term.term}
-          saving={term.term === "one-year" ? oneYearSaving(sixMonth, term, index, withEquity) : null}
+          saving={term.term === "one-year" ? oneYearSaving(sixMonth, term, index, discounted) : null}
           onSelect={onSelect}
           renderName={renderName}
           renderAddLine={renderAddLine}

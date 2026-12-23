@@ -320,7 +320,7 @@ export function SowDocument({ deal, toolbar }: { deal: LetterDeal; toolbar: Reac
   const term = letterTerm(deal, deal.selectedTerm);
   if (!term) return null;
   const index = stepIndex(deal.steps, deal.selectedEquityCents);
-  const withEquity = (deal.steps[index] ?? 0) > 0;
+  const withEquity = deal.equityEnabled && (deal.steps[index] ?? 0) > 0;
   const bundle = term.options[index];
   const greeting = deal.blocks.find((block) => block.type === "greeting");
   const message = deal.blocks.find((block) => block.type === "message");

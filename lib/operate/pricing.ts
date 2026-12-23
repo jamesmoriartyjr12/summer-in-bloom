@@ -151,9 +151,14 @@ export function formatDollars(cents: number): string {
 export function billableHourCents(
   listRateCents: number,
   cashRateCents: number,
-  equityEnabled: boolean,
+  billsCash: boolean,
 ): number {
-  return equityEnabled ? cashRateCents : listRateCents;
+  return billsCash ? cashRateCents : listRateCents;
+}
+
+// Equity and the preferred cash rate both bill under list. Only equity takes a stake.
+export function billsCashRate(deal: { equityEnabled: boolean; preferredRate?: boolean }): boolean {
+  return deal.equityEnabled || Boolean(deal.preferredRate);
 }
 
 export function averageCents(values: (number | null)[]): number | null {
@@ -272,6 +277,7 @@ export type LetterDeal = {
   contactRole: string;
   avatarUrl: string | null;
   equityEnabled: boolean;
+  preferredRate: boolean;
   steps: number[];
   terms: LetterTerm[];
   selectedTerm: ClientTerm | null;
@@ -293,6 +299,7 @@ export function stepIndex(steps: number[], stepCents: number): number {
 
 export type EquitySettings = {
   equityEnabled: boolean;
+  preferredRate: boolean;
   floorCents: number;
   ownership: OwnershipTerms;
 };
@@ -302,8 +309,9 @@ export function letterSteps(
   lines: Pick<ServiceLine, "listRateCents" | "yearListRateCents">[],
   equityEnabled: boolean,
   floorCents: number,
+  preferredRate = false,
 ): number[] {
-  if (!equityEnabled) return [0];
+  if (!equityEnabled && !preferredRate) return [0];
   const room = terms.flatMap((term) =>
     lines.map((line) => lineRateCents(line, term) - termFloorCents(floorCents, term)),
   );
@@ -311,10 +319,17 @@ export function letterSteps(
 }
 
 // Staff set one equity amount per deal. With equity on it is never zero while the rates leave room for one.
-export function dealStepCents(steps: number[], wantedCents: number, equityEnabled: boolean): number {
-  if (!equityEnabled) return 0;
+// The preferred rate takes the deepest cash step the floor allows, and it is not equity.
+export function dealStepCents(
+  steps: number[],
+  wantedCents: number,
+  equityEnabled: boolean,
+  preferredRate = false,
+): number {
+  if (!equityEnabled && !preferredRate) return 0;
   const offered = steps.filter((step) => step > 0);
   if (offered.length === 0) return 0;
+  if (preferredRate && !equityEnabled) return offered[offered.length - 1]!;
   const snapped = steps[stepIndex(steps, wantedCents)] ?? 0;
   return snapped > 0 ? snapped : offered[0]!;
 }
@@ -325,7 +340,13 @@ export function buildLetterTerms(
   settings: EquitySettings,
   startDate: string,
 ): { steps: number[]; terms: LetterTerm[] } {
-  const steps = letterSteps(terms, lines, settings.equityEnabled, settings.floorCents);
+  const steps = letterSteps(
+    terms,
+    lines,
+    settings.equityEnabled,
+    settings.floorCents,
+    settings.preferredRate,
+  );
   return {
     steps,
     terms: terms.map((term) => {
